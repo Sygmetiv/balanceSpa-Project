@@ -9,31 +9,84 @@ import { useRef } from 'react';
 import { generateAppointmentPDF } from '@utils/pdfGenerator';
 import axios from '../api/axios';
 import { getMediaUrl } from '../utils/media';
+import { BASE_URL } from '../config';
 
 // ─── Treatment Browser Modal ──────────────────────────────────────────────────
 function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreatments, selectedTreatments, onSelectTreatment, onRemoveTreatment, selectedDurations, onDurationSelect, extras = {}, onConfirm }) {
-  const [activeCategory, setActiveCategory] = useState(null);
-  const [expandedTreatment, setExpandedTreatment] = useState(null);
-  const [step, setStep] = useState(0);
-  const STEPS = ['treatments', 'products', 'facilities', 'food', 'review'];
-  const stepKey = STEPS[step];
-  const ar = language === 'ar';
-  const stepLabels = {
-    treatments: ar ? 'العلاجات' : 'Treatments',
-    food: ar ? 'الأطعمة والمشروبات' : 'Food & Beverages',
-    products: ar ? 'المنتجات' : 'Products',
-    facilities: ar ? 'المرافق' : 'Facilities',
-    review: ar ? 'المراجعة' : 'Review',
-  };
+ const [activeCategory, setActiveCategory] = useState(null);
+const [expandedTreatment, setExpandedTreatment] = useState(null);
+const [step, setStep] = useState(0);
 
-  useEffect(() => { if (isOpen) setStep(0); }, [isOpen]);
+// Category selection screen
+const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+const [showTreatmentList, setShowTreatmentList] = useState(false);
+// Select or unselect a category
+const handleCategorySelect = (categoryId) => {
+  const id = String(categoryId);
 
-  const itemInfo = (kind, it) => ({
-    name: kind === 'products' ? (ar ? it.name_ar : it.name_en) : (ar ? (it.name_ar || it.name) : it.name),
-    desc: kind === 'products' ? (ar ? it.description_ar : it.description_en) : (ar ? (it.description_ar || it.description) : it.description),
-    price: it.price,
-    img: it.image_url,
-  });
+  setSelectedCategoryIds(prev =>
+    prev.includes(id)
+      ? prev.filter(item => item !== id)
+      : [...prev, id]
+  );
+};
+
+// Show treatments after category selection
+const handleShowTreatments = () => {
+  if (selectedCategoryIds.length === 0) {
+    alert(
+      language === 'ar'
+        ? 'يرجى اختيار فئة واحدة على الأقل'
+        : 'Please select at least one category'
+    );
+    return;
+  }
+
+  setActiveCategory(selectedCategoryIds[0]);
+  setShowTreatmentList(true);
+  setStep(1);
+};
+  
+ const STEPS = [
+  'category',
+  'treatments',
+  'products',
+  'facilities',
+  'food',
+  'review'
+];
+
+const stepKey = STEPS[step];
+const ar = language === 'ar';
+
+const stepLabels = {
+  category: ar ? 'الفئة' : 'Category',
+  treatments: ar ? 'العلاجات' : 'Treatments',
+  products: ar ? 'المنتجات' : 'Products',
+  facilities: ar ? 'المرافق' : 'Facilities',
+  food: ar ? 'الأطعمة والمشروبات' : 'Food & Beverages',
+  review: ar ? 'المراجعة' : 'Review',
+};
+
+useEffect(() => {
+  if (isOpen) {
+    setStep(0);
+    setShowTreatmentList(false);
+    setSelectedCategoryIds([]);
+    setExpandedTreatment(null);
+  }
+}, [isOpen]);
+
+const itemInfo = (kind, it) => ({
+  name: kind === 'products'
+    ? (ar ? it.name_ar : it.name_en)
+    : (ar ? (it.name_ar || it.name) : it.name),
+  desc: kind === 'products'
+    ? (ar ? it.description_ar : it.description_en)
+    : (ar ? (it.description_ar || it.description) : it.description),
+  price: it.price,
+  img: it.image_url,
+});
 
   useEffect(() => {
     if (isOpen && categories.length > 0 && !activeCategory) {
@@ -42,20 +95,36 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
   }, [isOpen, categories, activeCategory]);
 
   if (!isOpen) return null;
+const visibleTreatments = showTreatmentList
+  ? allTreatments.filter(t =>
+      selectedCategoryIds.includes(String(t.category_id))
+    )
+  : [];
+ const handleSelect = (treatment) => {
+  const tid = String(treatment.id);
 
-  const visibleTreatments = activeCategory
-    ? allTreatments.filter(t => String(t.category_id) === activeCategory)
-    : allTreatments;
+  if (selectedTreatments.map(String).includes(tid)) {
+    onRemoveTreatment(tid);
+    setExpandedTreatment(null);
+  } else {
+    onSelectTreatment(treatment);
 
-  const handleSelect = (treatment) => {
-    const tid = String(treatment.id);
-    if (selectedTreatments.includes(tid)) {
-      onRemoveTreatment(tid);
-    } else {
-      onSelectTreatment(treatment);
-      setExpandedTreatment(tid);
+    // Automatically choose the first duration
+    const prices = Array.isArray(treatment.prices)
+      ? treatment.prices
+      : [];
+
+    if (prices.length > 0) {
+      onDurationSelect(
+        tid,
+        prices[0].duration,
+        prices[0].price
+      );
     }
-  };
+
+    setExpandedTreatment(tid);
+  }
+};
 
   return (
     <div
@@ -67,7 +136,7 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-700 shrink-0">
           <div>
             <h2 className="text-xl font-bold text-white">
-              {language === 'ar' ? 'استكشف العلاجات' : 'Explore Treatments'}
+             {stepLabels[stepKey]}
             </h2>
             <p className="text-sm text-gray-400 mt-0.5">
               {language === 'ar' ? 'اختر علاجاتك وأضفها إلى نموذج الحجز' : 'Browse and select treatments to add to your booking'}
@@ -94,30 +163,74 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
             </button>
           ))}
         </div>
+{/* Category Selection Screen */}
+{stepKey === 'category' && (
+  <div className="flex-1 overflow-y-auto p-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {categories.map(category => {
+        const categoryId = String(category.id);
+        const isSelected = selectedCategoryIds.includes(categoryId);
+       const categoryImage = category.media_url || category.image_url;
 
-        {/* Category Tabs */}
-        {stepKey === 'treatments' && categories.length > 0 && (
-          <div className="flex gap-2 px-6 py-3 overflow-x-auto border-b border-zinc-800 shrink-0">
-            <button
-              onClick={() => setActiveCategory(null)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${!activeCategory ? 'bg-white text-black' : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'}`}
-            >
-              {language === 'ar' ? 'الكل' : 'All'}
-            </button>
-            {categories.map(cat => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(String(cat.id))}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${activeCategory === String(cat.id) ? 'bg-white text-black' : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'}`}
-              >
-                {language === 'ar' ? cat.name_ar : cat.name_en}
-              </button>
-            ))}
+const imageSrc = categoryImage
+  ? categoryImage.startsWith('http')
+    ? categoryImage
+    : `${BASE_URL.replace(/\/$/, '')}/${categoryImage.replace(/^\//, '')}`
+  : '/default-treatment.jpg';
+
+        return (
+          <div
+            key={category.id}
+            onClick={() => handleCategorySelect(category.id)}
+            className={`bg-zinc-800 rounded-xl p-3 cursor-pointer relative transition ${
+              isSelected
+                ? 'ring-2 ring-emerald-500'
+                : 'hover:bg-zinc-700'
+            }`}
+          >
+            <div className="aspect-video rounded-lg overflow-hidden mb-3">
+              <img
+                src={imageSrc}
+                alt={category.name_en}
+                className="w-full h-full object-cover"
+                onError={e => {
+                  e.target.onerror = null;
+                  e.target.src = '/default-treatment.jpg';
+                }}
+              />
+            </div>
+
+            <h3 className="text-lg font-semibold text-white">
+              {language === 'ar'
+                ? category.name_ar
+                : category.name_en}
+            </h3>
+
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => handleCategorySelect(category.id)}
+              onClick={e => e.stopPropagation()}
+              className="absolute top-5 right-5 w-5 h-5 accent-emerald-500"
+            />
           </div>
-        )}
+        );
+      })}
+    </div>
 
+    <div className="flex justify-center mt-6">
+      <button
+        type="button"
+        onClick={handleShowTreatments}
+        className="bg-white text-black px-8 py-3 rounded-full font-semibold hover:bg-gray-200"
+      >
+        {language === 'ar' ? 'عرض العلاجات' : 'Show Treatments'} →
+      </button>
+    </div>
+  </div>
+)}
         {/* Treatments Grid */}
-        <div className={stepKey === 'treatments' ? 'flex-1 overflow-y-auto p-6' : 'hidden'}>
+       <div className={stepKey === 'treatments' ? 'flex-1 overflow-y-auto p-6' : 'hidden'}>
           {visibleTreatments.length === 0 ? (
             <div className="text-center py-16 text-gray-500">
               {language === 'ar' ? 'لا توجد علاجات متاحة' : 'No treatments available'}
@@ -135,9 +248,14 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
 
                 return (
                   <div
-                    key={treatment.id}
-                    className={`rounded-xl border overflow-hidden transition-all duration-200 ${isSelected ? 'border-emerald-500 ring-1 ring-emerald-500/40' : 'border-zinc-700 hover:border-zinc-500'} bg-zinc-800`}
-                  >
+  key={treatment.id}
+  onClick={() => handleSelect(treatment)}
+  className={`rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 ${
+    isSelected
+      ? 'border-emerald-500 ring-1 ring-emerald-500/40'
+      : 'border-zinc-700 hover:border-zinc-500'
+  } bg-zinc-800`}
+>
                     {/* Media */}
                     <div className="relative">
                       {isVideo ? (
@@ -172,7 +290,7 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
                         <div className="flex flex-wrap gap-1.5 mb-3">
                           {prices.map((p, i) => (
                             <span key={i} className="text-xs bg-zinc-700 text-gray-300 px-2 py-0.5 rounded-full">
-                              {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'SAR'}
+                              {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
                             </span>
                           ))}
                         </div>
@@ -189,10 +307,13 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
                                 <button
                                   key={i}
                                   type="button"
-                                  onClick={() => onDurationSelect(tid, p.duration, p.price)}
+                                  onClick={(e) => {
+  e.stopPropagation();
+  onDurationSelect(tid, p.duration, p.price);
+}}
                                   className={`text-xs px-3 py-1 rounded-lg font-medium transition ${isActiveDur ? 'bg-emerald-600 text-white' : 'bg-zinc-700 text-gray-300 hover:bg-zinc-600'}`}
                                 >
-                                  {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'SAR'}
+                                  {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
                                 </button>
                               );
                             })}
@@ -203,7 +324,10 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
                       {/* Select / Deselect Button */}
                       <button
                         type="button"
-                        onClick={() => handleSelect(treatment)}
+                        onClick={(e) => {
+  e.stopPropagation();
+  handleSelect(treatment);
+}}
                         className={`w-full py-2 rounded-lg text-sm font-semibold transition ${isSelected ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700' : 'bg-white hover:bg-gray-100 text-black'}`}
                       >
                         {isSelected
@@ -267,7 +391,7 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
             {[
               { key: 'treatments', idx: 0, items: allTreatments.filter(t => selectedTreatments.map(String).includes(String(t.id))).map(t => ({
                 id: t.id,
-                label: `${ar ? t.name_ar : t.name_en}${selectedDurations[String(t.id)] ? ` — ${selectedDurations[String(t.id)].duration} (${selectedDurations[String(t.id)].price} ${ar ? 'ريال' : 'SAR'})` : ''}`,
+                label: `${ar ? t.name_ar : t.name_en}${selectedDurations[String(t.id)] ? ` — ${selectedDurations[String(t.id)].duration} (${selectedDurations[String(t.id)].price} ${ar ? 'ريال' : 'QAR'})` : ''}`,
                 remove: () => onRemoveTreatment(String(t.id)),
               })) },
               ...['products', 'facilities', 'food'].map((k, i) => {
@@ -309,20 +433,43 @@ function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreat
                 : ''}
           </div>
           <div className="flex gap-2">
-            {step > 0 && (
-              <button type="button" onClick={() => setStep(step - 1)} className="bg-zinc-800 text-white px-5 py-2 rounded-full font-semibold text-sm hover:bg-zinc-700 transition">
-                {ar ? 'السابق' : 'Back'}
-              </button>
-            )}
-            {step < STEPS.length - 1 ? (
-              <button type="button" onClick={() => setStep(step + 1)} className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition">
-                {ar ? 'التالي' : 'Next'}
-              </button>
-            ) : (
-              <button type="button" onClick={() => { if (onConfirm) onConfirm(); onClose(); }} className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition">
-                {ar ? 'تأكيد' : 'Confirm'}
-              </button>
-            )}
+            {(step > 0 || (stepKey === 'treatments' && showTreatmentList)) && (
+  <button
+    type="button"
+    onClick={() => {
+      if (stepKey === 'treatments' && showTreatmentList) {
+        setShowTreatmentList(false);
+      } else {
+        setStep(step - 1);
+      }
+    }}
+    className="bg-zinc-800 text-white px-5 py-2 rounded-full font-semibold text-sm hover:bg-zinc-700 transition"
+  >
+    {ar ? 'السابق' : 'Back'}
+  </button>
+)}
+           {stepKey === 'treatments' && !showTreatmentList ? null : (
+  step < STEPS.length - 1 ? (
+    <button
+      type="button"
+      onClick={() => setStep(step + 1)}
+      className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition"
+    >
+      {ar ? 'التالي' : 'Next'}
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => {
+        if (onConfirm) onConfirm();
+        onClose();
+      }}
+      className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition"
+    >
+      {ar ? 'تأكيد' : 'Confirm'}
+    </button>
+  )
+)}
           </div>
         </div>
       </div>
@@ -433,7 +580,14 @@ const [formData, setFormData] = useState({
     time: '',
     nationality: '',
     mobile: '',
-    knowFrom: [],   
+
+    // Booking for someone else
+    bookingForSomeoneElse: false,
+    otherPersonName: '',
+    otherPersonMobile: '',
+    otherPersonSignature: '',
+
+    knowFrom: [],
     socialMedia: [],
     healthConditions: [],
     implants: '',
@@ -453,7 +607,6 @@ const [formData, setFormData] = useState({
     selectedDuration: '',
     selectedPrice: ''
 });
-
   // Pre-fill foods on mount (if needed for future dynamic updates)
   useEffect(() => {
     if (selectedFoodsArr.length > 0) {
@@ -680,13 +833,21 @@ useEffect(() => {
 
   
 
-  const handleChange = e => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
+  
+const handleChange = e => {
+  const { name, value, type, checked } = e.target;
+
+  const cleanValue =
+    ['mobile', 'otherPersonMobile'].includes(name)
+  ? value.replace(/\D/g, '')
+  : value;
+
+  setFormData(prev => ({
+    ...prev,
+    [name]: type === 'checkbox' ? checked : cleanValue
+  }));
+};
+
 
   // Handle duration selection for treatments
   const handleDurationSelect = (treatmentId, duration, price) => {
@@ -765,6 +926,7 @@ useEffect(() => {
 
 
 const sigPadRef = useRef();
+const otherSigPadRef = useRef(null);
 const dateInputRef = useRef();
 
 const handleSubmit = async (e) => {
@@ -790,22 +952,44 @@ const handleSubmit = async (e) => {
     alert(selectedLanguage === 'ar' ? 'يرجى إدخال رقم الهاتف' : 'Please enter your mobile number');
     return;
   }
+// Validate guest details when booking for someone else
+if (formData.bookingForSomeoneElse) {
 
-  let signatureDataUrl = '';
-  if (sigPadRef.current) {
-    signatureDataUrl = sigPadRef.current.toDataURL();
+  if (!formData.otherPersonName.trim()) {
+    alert('Please enter the guest name');
+    return;
   }
 
+  if (!formData.otherPersonMobile.trim()) {
+    alert('Please enter the guest mobile number');
+    return;
+  }
+
+ 
+}
+ // Main customer's signature
+let signatureDataUrl = '';
+if (sigPadRef.current) {
+  signatureDataUrl = sigPadRef.current.toDataURL();
+}
+
+// Guest signature
+let otherSignatureDataUrl = '';
+if (formData.bookingForSomeoneElse && otherSigPadRef.current) {
+  otherSignatureDataUrl = otherSigPadRef.current.toDataURL();
+}
+
   const pdfData = {
-    ...formData,
-    signature: signatureDataUrl,
-    language: selectedLanguage,
-    categories,
-    treatments,
-    foodsList,
-    productsList,
-    facilitiesList,
-  };
+  ...formData,
+  signature: signatureDataUrl,
+  otherPersonSignature: otherSignatureDataUrl,
+  language: selectedLanguage,
+  categories,
+  treatments,
+  foodsList,
+  productsList,
+  facilitiesList,
+};
 
   const pdfBlob = await generateAppointmentPDF(pdfData);
 
@@ -816,7 +1000,7 @@ const handleSubmit = async (e) => {
   form.append('pdf', pdfBlob, 'consultation.pdf');
 
   try {
-    const response = await axiosInstance.post('/api/bookings/create', form, {
+   const response = await axiosInstance.post('/api/bookings/create', form, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
     setIsModalOpen(true);
@@ -965,12 +1149,103 @@ const handleClearSignature = () => {
                   <div className="space-y-4">
                   <div>
                       <label className="block font-semibold mb-2">{translations.labels.mobile}</label>
-                      <input
-                        type="text"
-                        name="mobile"
-                        onChange={handleChange}
-                        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
-                      />
+                      
+<input
+  type="text"
+  name="mobile"
+  value={formData.mobile}
+  inputMode="numeric"
+  onChange={handleChange}
+  placeholder="Enter mobile number"
+  className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
+/>
+{/* Booking for someone else */}
+<div className="mt-4">
+  <label className="flex items-center gap-3 text-white cursor-pointer">
+    <input
+      type="checkbox"
+      name="bookingForSomeoneElse"
+      checked={formData.bookingForSomeoneElse}
+      onChange={handleChange}
+      className="w-5 h-5 accent-emerald-500"
+    />
+    <span>Booking for someone else</span>
+  </label>
+</div>
+{formData.bookingForSomeoneElse && (
+  <div className="mt-4 space-y-4 border border-zinc-700 rounded-xl p-4">
+
+    <h3 className="text-white font-semibold">
+     Guest Details
+    </h3>
+
+    {/* Other person's name */}
+    <div>
+      <label className="block text-white mb-2">
+        Name *
+      </label>
+      <input
+        type="text"
+        name="otherPersonName"
+        value={formData.otherPersonName}
+        onChange={handleChange}
+        placeholder="Enter name"
+        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
+      />
+    </div>
+
+    {/* Other person's mobile */}
+    <div>
+      <label className="block text-white mb-2">
+        Mobile Number *
+      </label>
+      <input
+        type="text"
+        name="otherPersonMobile"
+        value={formData.otherPersonMobile}
+        inputMode="numeric"
+        onChange={handleChange}
+        placeholder="Enter mobile number"
+        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
+      />
+        </div>
+
+    {/* Other person's signature */}
+    <div>
+      <label className="block text-white mb-2">
+        Guest's Signature 
+      </label>
+
+      <div className="bg-white rounded-lg p-2">
+        <SignaturePad
+          ref={otherSigPadRef}
+          options={{
+            minWidth: 1,
+            maxWidth: 2.5,
+            penColor: "black",
+            backgroundColor: "white"
+          }}
+          canvasProps={{
+            width: 500,
+            height: 200,
+            className: "signatureCanvas w-full"
+          }}
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={() => otherSigPadRef.current?.clear()}
+        className="mt-2 px-4 py-2 bg-red-600 text-white rounded-lg"
+      >
+        Clear Guest Signature
+      </button>
+    </div>
+
+  </div>
+)}
+
+
                     </div>
                     <div>
                       <label className="block font-semibold mb-2">{translations.labels.customerName}</label>
@@ -1775,11 +2050,23 @@ const handleClearSignature = () => {
                     ' Sexual behavior is prohibited by law and will not be tolerated by the management and the Authority.'}
                 </div>
 
-                <div className="text-sm border border-zinc-700 p-3 rounded bg-zinc-800 mb-4">
-                  {selectedLanguage === 'ar' ? 
-                    'أقرّ أنا الموقّع أدناه بأنني قرأتُ وفهمتُ المحتويات والشروط الواردة أعلاه، وأقرّ بأن المعلومات التي قدّمتها صحيحة ودقيقة، وأدرك أهمية إبلاغ الموظفين بأي حالات طبية أو مخاوف صحية. يحتفظ المنتجع الصحي بالحق في رفض تقديم العلاج. وأوافق على أن المنتجع الصحي، وكذلك موظفيه وإدارته، غير مسؤولين عن تفاقم أي حالات صحية قائمة نتيجة للعلاج الذي أتلقاه. وأقرّ بأنني أخضع لهذا العلاج بمحض إرادتي.' : 
-                    'The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment.'}
-                </div>
+                
+<div className="text-sm border border-zinc-700 p-3 rounded bg-zinc-800 mb-4">
+  {selectedLanguage === 'ar' ?
+    'أقرّ أنا الموقّع أدناه بأنني قرأتُ وفهمتُ المحتويات والشروط الواردة أعلاه، وأقرّ بأن المعلومات التي قدّمتها صحيحة ودقيقة، وأدرك أهمية إبلاغ الموظفين بأي حالات طبية أو مخاوف صحية. يحتفظ المنتجع الصحي بالحق في رفض تقديم العلاج. وأوافق على أن المنتجع الصحي، وكذلك موظفيه وإدارته، غير مسؤولين عن تفاقم أي حالات صحية قائمة نتيجة للعلاج الذي أتلقاه. وأقرّ بأنني أخضع لهذا العلاج بمحض إرادتي.' :
+    'The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment.'}
+</div>
+
+{/* Additional Consent */}
+<div
+  className="text-sm border border-zinc-700 p-3 rounded bg-zinc-800 mb-4 leading-relaxed"
+  dir={selectedLanguage === 'ar' ? 'rtl' : 'ltr'}
+>
+  {selectedLanguage === 'ar'
+    ? 'أقرّ أنا الموقع أدناه بأنني اطلعت على الشروط وفهمتها، وأؤكد صحة المعلومات المقدمة، وأتعهد بإبلاغ الموظفين عن أي حالة صحية قد تؤثر على الخدمة. كما أوافق طواعياً على تلقي الخدمة لدى شركة بالانس سبا ذ.م.م، مع علمي باحتمالية حدوث بعض الآثار البسيطة مثل الاحمرار أو التهيج أو الحساسية. وأتفهم أهمية مراعاة حالتي الصحية، وأتحمل مسؤولية الإفصاح عنها، مع احتفاظ بالانس سبا بحقه في تعديل الخدمة أو رفضها عند الضرورة.'
+    : 'I, the undersigned, acknowledge that I have read and understood the terms and confirm that the information provided is accurate. I undertake to inform the staff of any health condition that may affect the service. I voluntarily agree to receive services at Balance Spa LLC, acknowledging that minor side effects such as redness, irritation, or allergic reactions may occur. I understand the importance of considering my health condition and accept responsibility for disclosing it. Balance Spa reserves the right to modify or refuse the service when necessary.'}
+</div>
+
 
                 <label className="block mb-4">
                   <input

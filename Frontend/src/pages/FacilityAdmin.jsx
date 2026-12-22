@@ -200,7 +200,7 @@ const FacilityAdmin = () => {
       render: (price) => (
         <span className="font-semibold text-green-700">
           {price !== undefined && price !== null
-            ? `${Number(price).toFixed(2)} SAR`
+            ? `${Number(price).toFixed(2)} QAR`
             : "—"}
         </span>
       ),
@@ -344,14 +344,14 @@ const FacilityAdmin = () => {
           </Form.Item>
 
           <div className="grid grid-cols-2 gap-4">
-            <Form.Item label="Price (SAR)" required>
+            <Form.Item label="Price (QAR)" required>
               <InputNumber
                 value={form.price}
                 onChange={handlePriceChange}
                 min={0}
                 precision={2}
                 placeholder="0.00"
-                prefix="SAR"
+                prefix="QAR"
                 style={{ width: "100%" }}
               />
             </Form.Item>
