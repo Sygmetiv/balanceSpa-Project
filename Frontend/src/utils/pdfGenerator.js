@@ -1,14 +1,12 @@
-
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import logo from "../assets/logo1.png";
 import bodyFrontImg from "../assets/body-forward.png";
 import bodyBackImg from "../assets/body-backward.png";
 
-const BODY_IMG_WIDTH = 145;
-const BODY_IMG_HEIGHT = 205;
+const BODY_IMG_WIDTH = 180;
+const BODY_IMG_HEIGHT = 252;
 
-// Body part positions
 const BODY_PARTS = {
   front: [
     { id: "head_front", x: 50, y: 12, label: "Head" },
@@ -44,7 +42,6 @@ const BODY_PARTS = {
   ]
 };
 
-// Get selected body part labels
 const getSelectedPartLabels = (selectedBodyParts = [], language = "en") => {
   const allParts = [...BODY_PARTS.front, ...BODY_PARTS.back];
 
@@ -88,7 +85,6 @@ const getSelectedPartLabels = (selectedBodyParts = [], language = "en") => {
   });
 };
 
-// Render body diagrams
 const renderBodySVG = (side, selectedIds = []) => {
   const parts = BODY_PARTS[side];
 
@@ -100,7 +96,7 @@ const renderBodySVG = (side, selectedIds = []) => {
       display:inline-block;
       background:#222;
       border-radius:8px;
-      border:2px solid #111;
+      border:3px solid #111;
     ">
       <img
         src="${side === "front" ? bodyFrontImg : bodyBackImg}"
@@ -114,43 +110,40 @@ const renderBodySVG = (side, selectedIds = []) => {
         "
       />
 
-      ${parts
-        .map(({ id, x, y }) => {
-          const isSelected = selectedIds.includes(id);
+      ${parts.map(({ id, x, y }) => {
+        const isSelected = selectedIds.includes(id);
 
-          return `
-            <div style="
-              position:absolute;
-              left:${x}%;
-              top:${y}%;
-              width:16px;
-              height:16px;
-              border-radius:50%;
-              background:${isSelected ? "#fff" : "rgba(120,120,120,0.15)"};
-              border:2px solid #111;
-              box-shadow:${isSelected ? "0 0 6px #fff" : "none"};
-              transform:translate(-50%,-50%);
-              display:flex;
-              align-items:center;
-              justify-content:center;
-              font-size:10px;
-              color:#222;
-              font-weight:bold;
-            ">
-              ${
-                isSelected
-                  ? '<span style="display:block;width:12px;height:12px;background:#fff;border-radius:50%;border:2px solid #ef4444;"></span>'
-                  : ""
-              }
-            </div>
-          `;
-        })
-        .join("")}
+        return `
+          <div style="
+            position:absolute;
+            left:${x}%;
+            top:${y}%;
+            width:18px;
+            height:18px;
+            border-radius:50%;
+            background:${isSelected ? "#fff" : "rgba(120,120,120,0.15)"};
+            border:2px solid #111;
+            box-shadow:${isSelected ? "0 0 8px #fff" : "none"};
+            transform:translate(-50%,-50%);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:12px;
+            color:#222;
+            font-weight:bold;
+          ">
+            ${
+              isSelected
+                ? '<span style="display:block;width:14px;height:14px;background:#fff;border-radius:50%;border:2px solid #ef4444;"></span>'
+                : ""
+            }
+          </div>
+        `;
+      }).join("")}
     </div>
   `;
 };
 
-// Main PDF generator
 export const generateAppointmentPDF = async (formData) => {
   const selectedFront =
     formData.selectedBodyParts?.filter((id) =>
@@ -164,7 +157,6 @@ export const generateAppointmentPDF = async (formData) => {
 
   const isAr = formData.language === "ar";
 
-  // Create temporary PDF HTML container
   const container = document.createElement("div");
 
   container.style.position = "absolute";
@@ -176,14 +168,13 @@ export const generateAppointmentPDF = async (formData) => {
   container.style.background = "#fff";
   container.style.fontFamily =
     "'Assistant', Arial, 'Tahoma', 'Microsoft Sans Serif', sans-serif";
-  container.style.fontSize = "12px";
+  container.style.fontSize = "14px";
   container.style.color = "#222";
   container.style.direction = isAr ? "rtl" : "ltr";
   container.style.boxSizing = "border-box";
 
   document.body.appendChild(container);
 
-  // Get names from selected IDs
   const getNames = (ids, list, type) => {
     if (!Array.isArray(ids)) return [];
 
@@ -196,17 +187,14 @@ export const generateAppointmentPDF = async (formData) => {
 
       if (type === "service" || type === "treatment") {
         if (isAr) return obj.name_ar || obj.name_en || id;
-
         return obj.name_en || obj.name_ar || id;
       }
 
       if (isAr) return obj.name_ar || obj.name || id;
-
       return obj.name || obj.name_ar || id;
     });
   };
 
-  // Selected names
   const selectedServicesNames = getNames(
     formData.selectedServices,
     formData.categories || [],
@@ -231,7 +219,6 @@ export const generateAppointmentPDF = async (formData) => {
     "facility"
   );
 
-  // Treatment names with duration and price
   const selectedTreatmentsWithDuration = (
     formData.selectedTreatments || []
   ).map((treatmentId) => {
@@ -239,8 +226,7 @@ export const generateAppointmentPDF = async (formData) => {
       (t) => String(t.id) === String(treatmentId)
     );
 
-    const durationInfo =
-      formData.selectedDurations?.[treatmentId];
+    const durationInfo = formData.selectedDurations?.[treatmentId];
 
     if (treatment && durationInfo) {
       const treatmentName = isAr
@@ -260,9 +246,7 @@ export const generateAppointmentPDF = async (formData) => {
 
     return treatmentId;
   });
-
-  // PDF labels
-  const labels = {
+    const labels = {
     title: isAr ? "" : "Customer Consultation",
     personalDetails: isAr ? "البيانات الشخصية" : "Personal Details",
     name: isAr ? "الاسم" : "Name",
@@ -318,7 +302,6 @@ export const generateAppointmentPDF = async (formData) => {
     notAvailable: isAr ? "غير متوفر" : "N/A"
   };
 
-  // Treatment policy
   const policy = isAr
     ? {
         title: "سياسة العلاج",
@@ -363,7 +346,6 @@ export const generateAppointmentPDF = async (formData) => {
           "We appreciate your understanding and cooperation in helping us maintain a respectful, safe, and relaxing environment for everyone. Thank you for choosing our spa. We look forward to providing you with a pleasant and relaxing wellness experience."
       };
 
-  // Create PDF HTML
   container.innerHTML = `
     <style>
       * {
@@ -372,8 +354,8 @@ export const generateAppointmentPDF = async (formData) => {
 
       .pdf-header {
         text-align: center;
-        padding: 10px 12px 4px;
-        margin-bottom: 2px;
+        padding: 24px 20px 10px;
+        margin-bottom: 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -381,16 +363,16 @@ export const generateAppointmentPDF = async (formData) => {
       }
 
       .pdf-logo {
-        width: 80px;
+        width: 100px;
         height: auto;
-        max-height: 65px;
+        max-height: 90px;
         object-fit: contain;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
         display: block;
       }
 
       .pdf-company {
-        font-size: 22px;
+        font-size: 25px;
         font-weight: bold;
         color: #1e293b;
         margin-bottom: 2px;
@@ -398,77 +380,77 @@ export const generateAppointmentPDF = async (formData) => {
       }
 
       .pdf-title {
-        font-size: 16px;
+        font-size: 19px;
         font-weight: 600;
         color: #2563eb;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
         letter-spacing: 1px;
       }
 
-      .pdf-main {
-        display: flex;
-        gap: 8px;
-        padding: 6px 10px 8px;
-        background: #fff;
-        align-items: flex-start;
-        direction: ${isAr ? "rtl" : "ltr"};
-      }
+     .pdf-main {
+  display: flex;
+  gap: 10px;
+  padding: 10px 8px 12px;
+  background: #fff;
+  align-items: flex-start;
+  direction: ${isAr ? "rtl" : "ltr"};
+  width: 100%;
+}
 
-      .col {
-        flex: 1;
-        width: 50%;
-        min-width: 0;
-        background: #fff;
-        border-radius: 8px;
-        padding: 9px;
-        margin-bottom: 0;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-        overflow-wrap: anywhere;
-        word-break: normal;
-        font-size: 11px;
-      }
-
+   .col {
+  flex: 1;
+  width: 50%;
+  min-width: 0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-size: 13px;
+}
       .section-title {
-        font-size: 13px;
+        font-size: 16px;
         font-weight: bold;
-        margin-bottom: 6px;
+        margin-bottom: 12px;
         color: #222;
       }
 
       .label {
         font-weight: 600;
-        margin-bottom: 2px;
+        margin-bottom: 4px;
         color: #444;
-        font-size: 11px;
+        font-size: 13px;
       }
 
       .value {
-        margin-bottom: 5px;
+        margin-bottom: 10px;
         color: #222;
-        font-size: 11px;
-        line-height: 1.3;
+        font-size: 13px;
+        line-height: 1.5;
       }
 
       .line {
         height: 1px;
         background: #eee;
-        margin: 6px 0;
+        margin: 12px 0;
       }
 
       .body-images {
         display: flex;
-        gap: 6px;
+        gap: 12px;
         justify-content: center;
         align-items: flex-start;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
       }
 
       .selected-parts-list {
         color: #222;
-        padding: 3px 0 0;
+        padding: 8px 0 0;
         border-radius: 8px;
-        margin-bottom: 4px;
-        font-size: 10px;
+        margin-bottom: 8px;
+        font-size: 12px;
       }
 
       .notes {
@@ -481,33 +463,33 @@ export const generateAppointmentPDF = async (formData) => {
       .terms {
         margin-top: 0;
         color: #444;
-        font-size: 10px;
+        font-size: 12px;
         text-align: left;
-        line-height: 1.35;
+        line-height: 1.6;
       }
 
       .selected-list {
-        margin: 2px 0 6px;
+        margin: 4px 0 12px;
       }
 
       .selected-list span {
         display: block;
-        padding: 1px 0;
-        margin: 0 0 2px;
+        padding: 2px 0;
+        margin: 0 0 5px;
         color: #222;
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 500;
-        line-height: 1.3;
+        line-height: 1.5;
       }
 
       .selected-parts-list .chip {
         display: inline-block;
-        padding: 1px 0;
-        margin: 0 4px 2px 0;
+        padding: 2px 0;
+        margin: 0 6px 5px 0;
         color: #222;
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 500;
-        line-height: 1.3;
+        line-height: 1.5;
       }
 
       img {
@@ -536,21 +518,6 @@ export const generateAppointmentPDF = async (formData) => {
 
         <div class="label">${labels.nationality}</div>
         <div class="value">${formData.nationality || labels.notAvailable}</div>
-
-        ${
-          formData.bookingForSomeoneElse
-            ? `
-              <div class="line"></div>
-              <div class="section-title">${labels.bookingForSomeoneElse}</div>
-
-              <div class="label">${labels.guestName}</div>
-              <div class="value">${formData.otherPersonName || labels.notAvailable}</div>
-
-              <div class="label">${labels.guestPhone}</div>
-              <div class="value">${formData.otherPersonMobile || labels.notAvailable}</div>
-            `
-            : ""
-        }
 
         <div class="label">${labels.selectedServices}</div>
         <div class="selected-list">
@@ -651,6 +618,31 @@ export const generateAppointmentPDF = async (formData) => {
 
         <div class="label">${labels.massagePressure}</div>
         <div class="value">${formData.pressure || labels.notAvailable}</div>
+                ${
+          formData.bookingForSomeoneElse
+            ? `
+              <div class="line"></div>
+              <div class="section-title">${labels.bookingForSomeoneElse}</div>
+
+              <div class="label">${labels.guestName}</div>
+              <div class="value">${formData.otherPersonName || labels.notAvailable}</div>
+
+              <div class="label">${labels.guestPhone}</div>
+              <div class="value">${formData.otherPersonMobile || labels.notAvailable}</div>
+
+              <div class="label">${labels.guestSignature}</div>
+              <div class="value">
+                ${
+                  formData.otherPersonSignature
+                    ? `<img src="${formData.otherPersonSignature}" style="width:130px;height:48px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
+                    : isAr
+                      ? "لم يتم تقديم توقيع"
+                      : "No signature provided"
+                }
+              </div>
+            `
+            : ""
+        }
 
       </div>
 
@@ -660,22 +652,22 @@ export const generateAppointmentPDF = async (formData) => {
         <div class="section-title">${labels.selectedBodyParts}</div>
 
         <div class="body-images">
-          ${renderBodySVG("front", selectedFront)}
-          ${renderBodySVG("back", selectedBack)}
+         ${renderBodySVG("front", selectedFront)}
+${renderBodySVG("back", selectedBack)}
         </div>
 
         <div class="selected-parts-list">
-          ${getSelectedPartLabels(
-            formData.selectedBodyParts || [],
-            formData.language
-          )
-            .map((label) => `<span class="chip">&#8226; ${label}</span>`)
-            .join("")}
+          ${
+           getSelectedPartLabels(
+  formData.selectedBodyParts || [],
+  formData.language || "en"
+)
+              .map((part) => `<span class="chip">&#8226; ${part}</span>`)
+              .join("") || labels.notAvailable
+          }
         </div>
 
         <div class="line"></div>
-
-        <div class="section-title">${labels.skinType}</div>
 
         <div class="label">${labels.skinType}</div>
         <div class="value">${formData.skinType || labels.notAvailable}</div>
@@ -690,113 +682,74 @@ export const generateAppointmentPDF = async (formData) => {
         <div class="value">
           ${
             formData.signature
-              ? `<img src="${formData.signature}" style="width:130px;height:48px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
+              ? `<img src="${formData.signature}" style="width:150px;height:60px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
               : isAr
                 ? "لم يتم تقديم توقيع"
                 : "No signature provided"
           }
         </div>
 
-        ${
-          formData.bookingForSomeoneElse
-            ? `
-              <div class="line"></div>
-              <div class="section-title">${labels.guestSignature}</div>
-
-              <div class="value">
-                ${
-                  formData.otherPersonSignature
-                    ? `<img src="${formData.otherPersonSignature}" style="width:130px;height:48px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
-                    : isAr
-                      ? "لم يتم تقديم توقيع"
-                      : "No signature provided"
-                }
-              </div>
-            `
-            : ""
-        }
-
         <div class="line"></div>
 
         <div class="section-title">${policy.title}</div>
 
-        <div style="
-          font-size:10px;
+        <div class="terms" style="
           color:#444;
-          line-height:1.35;
-          margin-bottom:5px;
+          font-size:12px;
           text-align:${isAr ? "right" : "left"};
+          line-height:1.6;
         ">
-          ${policy.intro}
+          <p>${policy.intro}</p>
+
+          ${policy.items
+            .map(
+              ([heading, description]) => `
+                <p>
+                  <strong>${heading}</strong>
+                  ${description}
+                </p>
+              `
+            )
+            .join("")}
+
+          <p>${policy.outro}</p>
         </div>
 
-        ${policy.items
-          .map(
-            ([h, t]) => `
-              <div style="
-                font-size:10px;
-                color:#222;
-                line-height:1.35;
-                margin-bottom:4px;
-                text-align:${isAr ? "right" : "left"};
-              ">
-                &#8226; <b>${h}</b> ${t}
-              </div>
-            `
-          )
-          .join("")}
+        <div class="line"></div>
 
-        <div style="
-          font-size:9px;
-          color:#666;
-          font-style:italic;
-          line-height:1.35;
-          margin-top:5px;
+        <div class="notes" style="
+          color:#b91c1c;
+          font-size:12px;
           text-align:${isAr ? "right" : "left"};
+          line-height:1.6;
+          margin-bottom:8px;
         ">
-          ${policy.outro}
+          ${
+            isAr
+              ? "ملاحظات: السلوك الجنسي محظور قانونًا ولن تتسامح معه الإدارة والسلطة."
+              : "Notes: Sexual behavior is prohibited by law and will not be tolerated by the management and the Authority."
+          }
         </div>
 
-        <div style="
-          margin-top:10px;
+        <div class="terms" style="
+          color:#444;
+          font-size:12px;
           text-align:${isAr ? "right" : "left"};
+          line-height:1.6;
         ">
-
-          <div class="notes" style="
-            color:#b91c1c;
-            font-weight:bold;
-            text-align:${isAr ? "right" : "left"};
-            font-size:10px;
-            margin-bottom:4px;
-          ">
-            ${
-              isAr
-                ? "ملاحظات: السلوك الجنسي محظور قانونًا ولن تتسامح معه الإدارة والسلطة."
-                : "Notes: Sexual behavior is prohibited by law and will not be tolerated by the management and the Authority."
-            }
-          </div>
-
-          <div class="terms" style="
-            color:#444;
-            font-size:10px;
-            text-align:${isAr ? "right" : "left"};
-            line-height:1.35;
-          ">
-            ${
-              isAr
-                ? "أقرّ أنا الموقّع أدناه بأنني قرأتُ وفهمتُ المحتويات والشروط الواردة أعلاه، وأقرّ بأن المعلومات التي قدّمتها صحيحة ودقيقة، وأدرك أهمية إبلاغ الموظفين بأي حالات طبية أو مخاوف صحية. يحتفظ المنتجع الصحي بالحق في رفض تقديم العلاج. وأوافق على أن المنتجع الصحي، وكذلك موظفيه وإدارته، غير مسؤولين عن تفاقم أي حالات صحية قائمة نتيجة للعلاج الذي أتلقاه. وأقرّ بأنني أخضع لهذا العلاج بمحض إرادتي."
-                : "The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment."
-            }
-          </div>
-
+          ${
+            isAr
+              ? "أؤكد أن المعلومات المقدمة صحيحة وكاملة، وأوافق على تلقي العلاج وفقًا للشروط والسياسات المذكورة أعلاه."
+              : "The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment."
+          }
         </div>
 
       </div>
+
     </div>
   `;
 
   try {
-    // Wait for images and fonts to load
     await Promise.all(
       Array.from(container.querySelectorAll("img")).map((img) => {
         if (img.complete) return Promise.resolve();
@@ -812,7 +765,6 @@ export const generateAppointmentPDF = async (formData) => {
       await document.fonts.ready;
     }
 
-    // Render HTML into canvas
     const canvas = await html2canvas(container, {
       scale: 2,
       useCORS: true,
@@ -821,7 +773,6 @@ export const generateAppointmentPDF = async (formData) => {
       windowWidth: 794
     });
 
-    // Create one-page A4 PDF
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -831,14 +782,11 @@ export const generateAppointmentPDF = async (formData) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
-
-    // Reduced margins
-    const margin = 3;
+    const margin = 4;
 
     const contentWidth = pageWidth - margin * 2;
     const contentHeight = pageHeight - margin * 2;
 
-    // Fit the complete content inside one A4 page
     const scale = Math.min(
       contentWidth / canvas.width,
       contentHeight / canvas.height
@@ -847,11 +795,10 @@ export const generateAppointmentPDF = async (formData) => {
     const imageWidth = canvas.width * scale;
     const imageHeight = canvas.height * scale;
 
-    // Center horizontally and vertically
-    const x = (pageWidth - imageWidth) / 2;
-    const y = (pageHeight - imageHeight) / 2;
+    const x = margin + (contentWidth - imageWidth) / 2;
+    const y = margin + (contentHeight - imageHeight) / 2;
 
-    const pageImage = canvas.toDataURL("image/jpeg", 0.95);
+    const pageImage = canvas.toDataURL("image/jpeg", 0.9);
 
     pdf.addImage(
       pageImage,
@@ -864,11 +811,8 @@ export const generateAppointmentPDF = async (formData) => {
       "FAST"
     );
 
-    // Return one-page PDF
     return pdf.output("blob");
-
   } finally {
-    // Always remove temporary HTML
     if (container.parentNode) {
       document.body.removeChild(container);
     }

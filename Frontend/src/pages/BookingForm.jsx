@@ -1159,91 +1159,6 @@ const handleClearSignature = () => {
   placeholder="Enter mobile number"
   className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
 />
-{/* Booking for someone else */}
-<div className="mt-4">
-  <label className="flex items-center gap-3 text-white cursor-pointer">
-    <input
-      type="checkbox"
-      name="bookingForSomeoneElse"
-      checked={formData.bookingForSomeoneElse}
-      onChange={handleChange}
-      className="w-5 h-5 accent-emerald-500"
-    />
-    <span>Booking for someone else</span>
-  </label>
-</div>
-{formData.bookingForSomeoneElse && (
-  <div className="mt-4 space-y-4 border border-zinc-700 rounded-xl p-4">
-
-    <h3 className="text-white font-semibold">
-     Guest Details
-    </h3>
-
-    {/* Other person's name */}
-    <div>
-      <label className="block text-white mb-2">
-        Name *
-      </label>
-      <input
-        type="text"
-        name="otherPersonName"
-        value={formData.otherPersonName}
-        onChange={handleChange}
-        placeholder="Enter name"
-        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
-      />
-    </div>
-
-    {/* Other person's mobile */}
-    <div>
-      <label className="block text-white mb-2">
-        Mobile Number *
-      </label>
-      <input
-        type="text"
-        name="otherPersonMobile"
-        value={formData.otherPersonMobile}
-        inputMode="numeric"
-        onChange={handleChange}
-        placeholder="Enter mobile number"
-        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
-      />
-        </div>
-
-    {/* Other person's signature */}
-    <div>
-      <label className="block text-white mb-2">
-        Guest's Signature 
-      </label>
-
-      <div className="bg-white rounded-lg p-2">
-        <SignaturePad
-          ref={otherSigPadRef}
-          options={{
-            minWidth: 1,
-            maxWidth: 2.5,
-            penColor: "black",
-            backgroundColor: "white"
-          }}
-          canvasProps={{
-            width: 500,
-            height: 200,
-            className: "signatureCanvas w-full"
-          }}
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={() => otherSigPadRef.current?.clear()}
-        className="mt-2 px-4 py-2 bg-red-600 text-white rounded-lg"
-      >
-        Clear Guest Signature
-      </button>
-    </div>
-
-  </div>
-)}
 
 
                     </div>
@@ -1910,6 +1825,7 @@ const handleClearSignature = () => {
                   <h1 className="font-bold mb-3">
                     {selectedLanguage === 'ar' ? 'للمساج فقط' : 'For Massage Only'}
                   </h1>
+                  
                   <p className="font-semibold mb-4">
                     {selectedLanguage === 'ar' ? 
                       'ما نوع ضغط المساج الذي تفضله؟' : 
@@ -1930,7 +1846,93 @@ const handleClearSignature = () => {
                       </label>
                     ))}
                   </div>
+                  
                 </div>
+                {/* Booking for someone else */}
+<div className="mt-4">
+  <label className="flex items-center gap-3 text-white cursor-pointer">
+    <input
+      type="checkbox"
+      name="bookingForSomeoneElse"
+      checked={formData.bookingForSomeoneElse}
+      onChange={handleChange}
+      className="w-5 h-5 accent-emerald-500"
+    />
+    <span>Booking for someone else</span>
+  </label>
+</div>
+{formData.bookingForSomeoneElse && (
+  <div className="mt-4 space-y-4 border border-zinc-700 rounded-xl p-4">
+
+    <h3 className="text-white font-semibold">
+     Guest Details
+    </h3>
+
+    {/* Other person's name */}
+    <div>
+      <label className="block text-white mb-2">
+        Name *
+      </label>
+      <input
+        type="text"
+        name="otherPersonName"
+        value={formData.otherPersonName}
+        onChange={handleChange}
+        placeholder="Enter name"
+        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
+      />
+    </div>
+
+    {/* Other person's mobile */}
+    <div>
+      <label className="block text-white mb-2">
+        Mobile Number *
+      </label>
+      <input
+        type="text"
+        name="otherPersonMobile"
+        value={formData.otherPersonMobile}
+        inputMode="numeric"
+        onChange={handleChange}
+        placeholder="Enter mobile number"
+        className="w-full bg-zinc-800 border border-zinc-700 p-3 rounded-lg text-white"
+      />
+        </div>
+
+    {/* Other person's signature */}
+    <div>
+      <label className="block text-white mb-2">
+        Guest's Signature 
+      </label>
+
+      <div className="bg-white rounded-lg p-2">
+        <SignaturePad
+          ref={otherSigPadRef}
+          options={{
+            minWidth: 1,
+            maxWidth: 2.5,
+            penColor: "black",
+            backgroundColor: "white"
+          }}
+          canvasProps={{
+            width: 500,
+            height: 200,
+            className: "signatureCanvas w-full"
+          }}
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={() => otherSigPadRef.current?.clear()}
+        className="mt-2 px-4 py-2 bg-red-600 text-white rounded-lg"
+      >
+        Clear Guest Signature
+      </button>
+    </div>
+
+  </div>
+)}
               </div>
 
               {/* Right Column */}
