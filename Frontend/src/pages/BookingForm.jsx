@@ -2057,15 +2057,7 @@ const handleClearSignature = () => {
     'The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment.'}
 </div>
 
-{/* Additional Consent */}
-<div
-  className="text-sm border border-zinc-700 p-3 rounded bg-zinc-800 mb-4 leading-relaxed"
-  dir={selectedLanguage === 'ar' ? 'rtl' : 'ltr'}
->
-  {selectedLanguage === 'ar'
-    ? 'أقرّ أنا الموقع أدناه بأنني اطلعت على الشروط وفهمتها، وأؤكد صحة المعلومات المقدمة، وأتعهد بإبلاغ الموظفين عن أي حالة صحية قد تؤثر على الخدمة. كما أوافق طواعياً على تلقي الخدمة لدى شركة بالانس سبا ذ.م.م، مع علمي باحتمالية حدوث بعض الآثار البسيطة مثل الاحمرار أو التهيج أو الحساسية. وأتفهم أهمية مراعاة حالتي الصحية، وأتحمل مسؤولية الإفصاح عنها، مع احتفاظ بالانس سبا بحقه في تعديل الخدمة أو رفضها عند الضرورة.'
-    : 'I, the undersigned, acknowledge that I have read and understood the terms and confirm that the information provided is accurate. I undertake to inform the staff of any health condition that may affect the service. I voluntarily agree to receive services at Balance Spa LLC, acknowledging that minor side effects such as redness, irritation, or allergic reactions may occur. I understand the importance of considering my health condition and accept responsibility for disclosing it. Balance Spa reserves the right to modify or refuse the service when necessary.'}
-</div>
+
 
 
                 <label className="block mb-4">

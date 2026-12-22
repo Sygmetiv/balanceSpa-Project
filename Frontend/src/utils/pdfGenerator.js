@@ -5,8 +5,8 @@ import logo from "../assets/logo1.png";
 import bodyFrontImg from "../assets/body-forward.png";
 import bodyBackImg from "../assets/body-backward.png";
 
-const BODY_IMG_WIDTH = 180;
-const BODY_IMG_HEIGHT = 252;
+const BODY_IMG_WIDTH = 145;
+const BODY_IMG_HEIGHT = 205;
 
 // Body part positions
 const BODY_PARTS = {
@@ -100,7 +100,7 @@ const renderBodySVG = (side, selectedIds = []) => {
       display:inline-block;
       background:#222;
       border-radius:8px;
-      border:3px solid #111;
+      border:2px solid #111;
     ">
       <img
         src="${side === "front" ? bodyFrontImg : bodyBackImg}"
@@ -123,23 +123,23 @@ const renderBodySVG = (side, selectedIds = []) => {
               position:absolute;
               left:${x}%;
               top:${y}%;
-              width:18px;
-              height:18px;
+              width:16px;
+              height:16px;
               border-radius:50%;
               background:${isSelected ? "#fff" : "rgba(120,120,120,0.15)"};
               border:2px solid #111;
-              box-shadow:${isSelected ? "0 0 8px #fff" : "none"};
+              box-shadow:${isSelected ? "0 0 6px #fff" : "none"};
               transform:translate(-50%,-50%);
               display:flex;
               align-items:center;
               justify-content:center;
-              font-size:12px;
+              font-size:10px;
               color:#222;
               font-weight:bold;
             ">
               ${
                 isSelected
-                  ? '<span style="display:block;width:14px;height:14px;background:#fff;border-radius:50%;border:2px solid #ef4444;"></span>'
+                  ? '<span style="display:block;width:12px;height:12px;background:#fff;border-radius:50%;border:2px solid #ef4444;"></span>'
                   : ""
               }
             </div>
@@ -176,7 +176,7 @@ export const generateAppointmentPDF = async (formData) => {
   container.style.background = "#fff";
   container.style.fontFamily =
     "'Assistant', Arial, 'Tahoma', 'Microsoft Sans Serif', sans-serif";
-  container.style.fontSize = "14px";
+  container.style.fontSize = "12px";
   container.style.color = "#222";
   container.style.direction = isAr ? "rtl" : "ltr";
   container.style.boxSizing = "border-box";
@@ -372,8 +372,8 @@ export const generateAppointmentPDF = async (formData) => {
 
       .pdf-header {
         text-align: center;
-        padding: 24px 20px 10px;
-        margin-bottom: 8px;
+        padding: 10px 12px 4px;
+        margin-bottom: 2px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -381,16 +381,16 @@ export const generateAppointmentPDF = async (formData) => {
       }
 
       .pdf-logo {
-        width: 100px;
+        width: 80px;
         height: auto;
-        max-height: 90px;
+        max-height: 65px;
         object-fit: contain;
-        margin-bottom: 8px;
+        margin-bottom: 4px;
         display: block;
       }
 
       .pdf-company {
-        font-size: 25px;
+        font-size: 22px;
         font-weight: bold;
         color: #1e293b;
         margin-bottom: 2px;
@@ -398,17 +398,17 @@ export const generateAppointmentPDF = async (formData) => {
       }
 
       .pdf-title {
-        font-size: 19px;
+        font-size: 16px;
         font-weight: 600;
         color: #2563eb;
-        margin-bottom: 8px;
+        margin-bottom: 4px;
         letter-spacing: 1px;
       }
 
       .pdf-main {
         display: flex;
-        gap: 16px;
-        padding: 16px 20px 24px;
+        gap: 8px;
+        padding: 6px 10px 8px;
         background: #fff;
         align-items: flex-start;
         direction: ${isAr ? "rtl" : "ltr"};
@@ -419,56 +419,56 @@ export const generateAppointmentPDF = async (formData) => {
         width: 50%;
         min-width: 0;
         background: #fff;
-        border-radius: 10px;
-        padding: 16px;
+        border-radius: 8px;
+        padding: 9px;
         margin-bottom: 0;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
         overflow-wrap: anywhere;
         word-break: normal;
-        font-size: 13px;
+        font-size: 11px;
       }
 
       .section-title {
-        font-size: 16px;
+        font-size: 13px;
         font-weight: bold;
-        margin-bottom: 12px;
+        margin-bottom: 6px;
         color: #222;
       }
 
       .label {
         font-weight: 600;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
         color: #444;
-        font-size: 13px;
+        font-size: 11px;
       }
 
       .value {
-        margin-bottom: 10px;
+        margin-bottom: 5px;
         color: #222;
-        font-size: 13px;
-        line-height: 1.5;
+        font-size: 11px;
+        line-height: 1.3;
       }
 
       .line {
         height: 1px;
         background: #eee;
-        margin: 12px 0;
+        margin: 6px 0;
       }
 
       .body-images {
         display: flex;
-        gap: 12px;
+        gap: 6px;
         justify-content: center;
         align-items: flex-start;
-        margin-bottom: 8px;
+        margin-bottom: 4px;
       }
 
       .selected-parts-list {
         color: #222;
-        padding: 8px 0 0;
+        padding: 3px 0 0;
         border-radius: 8px;
-        margin-bottom: 8px;
-        font-size: 12px;
+        margin-bottom: 4px;
+        font-size: 10px;
       }
 
       .notes {
@@ -481,33 +481,33 @@ export const generateAppointmentPDF = async (formData) => {
       .terms {
         margin-top: 0;
         color: #444;
-        font-size: 12px;
+        font-size: 10px;
         text-align: left;
-        line-height: 1.6;
+        line-height: 1.35;
       }
 
       .selected-list {
-        margin: 4px 0 12px;
+        margin: 2px 0 6px;
       }
 
       .selected-list span {
         display: block;
-        padding: 2px 0;
-        margin: 0 0 5px;
+        padding: 1px 0;
+        margin: 0 0 2px;
         color: #222;
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 500;
-        line-height: 1.5;
+        line-height: 1.3;
       }
 
       .selected-parts-list .chip {
         display: inline-block;
-        padding: 2px 0;
-        margin: 0 6px 5px 0;
+        padding: 1px 0;
+        margin: 0 4px 2px 0;
         color: #222;
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 500;
-        line-height: 1.5;
+        line-height: 1.3;
       }
 
       img {
@@ -690,7 +690,7 @@ export const generateAppointmentPDF = async (formData) => {
         <div class="value">
           ${
             formData.signature
-              ? `<img src="${formData.signature}" style="width:150px;height:60px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
+              ? `<img src="${formData.signature}" style="width:130px;height:48px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
               : isAr
                 ? "لم يتم تقديم توقيع"
                 : "No signature provided"
@@ -706,7 +706,7 @@ export const generateAppointmentPDF = async (formData) => {
               <div class="value">
                 ${
                   formData.otherPersonSignature
-                    ? `<img src="${formData.otherPersonSignature}" style="width:150px;height:60px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
+                    ? `<img src="${formData.otherPersonSignature}" style="width:130px;height:48px;border-radius:6px;border:1px solid #ccc;object-fit:contain;" />`
                     : isAr
                       ? "لم يتم تقديم توقيع"
                       : "No signature provided"
@@ -721,10 +721,10 @@ export const generateAppointmentPDF = async (formData) => {
         <div class="section-title">${policy.title}</div>
 
         <div style="
-          font-size:12px;
+          font-size:10px;
           color:#444;
-          line-height:1.6;
-          margin-bottom:10px;
+          line-height:1.35;
+          margin-bottom:5px;
           text-align:${isAr ? "right" : "left"};
         ">
           ${policy.intro}
@@ -734,10 +734,10 @@ export const generateAppointmentPDF = async (formData) => {
           .map(
             ([h, t]) => `
               <div style="
-                font-size:12px;
+                font-size:10px;
                 color:#222;
-                line-height:1.6;
-                margin-bottom:8px;
+                line-height:1.35;
+                margin-bottom:4px;
                 text-align:${isAr ? "right" : "left"};
               ">
                 &#8226; <b>${h}</b> ${t}
@@ -747,18 +747,18 @@ export const generateAppointmentPDF = async (formData) => {
           .join("")}
 
         <div style="
-          font-size:11px;
+          font-size:9px;
           color:#666;
           font-style:italic;
-          line-height:1.6;
-          margin-top:10px;
+          line-height:1.35;
+          margin-top:5px;
           text-align:${isAr ? "right" : "left"};
         ">
           ${policy.outro}
         </div>
 
         <div style="
-          margin-top:24px;
+          margin-top:10px;
           text-align:${isAr ? "right" : "left"};
         ">
 
@@ -766,8 +766,8 @@ export const generateAppointmentPDF = async (formData) => {
             color:#b91c1c;
             font-weight:bold;
             text-align:${isAr ? "right" : "left"};
-            font-size:13px;
-            margin-bottom:8px;
+            font-size:10px;
+            margin-bottom:4px;
           ">
             ${
               isAr
@@ -778,9 +778,9 @@ export const generateAppointmentPDF = async (formData) => {
 
           <div class="terms" style="
             color:#444;
-            font-size:12px;
+            font-size:10px;
             text-align:${isAr ? "right" : "left"};
-            line-height:1.6;
+            line-height:1.35;
           ">
             ${
               isAr
@@ -788,22 +788,6 @@ export const generateAppointmentPDF = async (formData) => {
                 : "The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment."
             }
           </div>
-
-<div class="terms" style="
-  color:#444;
-  font-size:12px;
-  text-align:${isAr ? "right" : "left"};
-  line-height:1.6;
-  margin-top:12px;
-  direction:${isAr ? "rtl" : "ltr"};
-">
-  ${
-    isAr
-      ? "أقرّ أنا الموقع أدناه بأنني اطلعت على الشروط وفهمتها، وأؤكد صحة المعلومات المقدمة، وأتعهد بإبلاغ الموظفين عن أي حالة صحية قد تؤثر على الخدمة. كما أوافق طواعياً على تلقي الخدمة لدى شركة بالانس سبا ذ.م.م، مع علمي باحتمالية حدوث بعض الآثار البسيطة مثل الاحمرار أو التهيج أو الحساسية. وأتفهم أهمية مراعاة حالتي الصحية، وأتحمل مسؤولية الإفصاح عنها، مع احتفاظ بالانس سبا بحقه في تعديل الخدمة أو رفضها عند الضرورة."
-      : "I, the undersigned, acknowledge that I have read and understood the terms and confirm that the information provided is accurate. I undertake to inform the staff of any health condition that may affect the service. I voluntarily agree to receive services at Balance Spa LLC, acknowledging that minor side effects such as redness, irritation, or allergic reactions may occur. I understand the importance of considering my health condition and accept responsibility for disclosing it. Balance Spa reserves the right to modify or refuse the service when necessary."
-  }
-</div>
-
 
         </div>
 
@@ -837,7 +821,7 @@ export const generateAppointmentPDF = async (formData) => {
       windowWidth: 794
     });
 
-    // Standard A4 PDF
+    // Create one-page A4 PDF
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -847,72 +831,40 @@ export const generateAppointmentPDF = async (formData) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
-    const margin = 8;
+
+    // Reduced margins
+    const margin = 3;
 
     const contentWidth = pageWidth - margin * 2;
     const contentHeight = pageHeight - margin * 2;
 
-    // Calculate pixel height for each A4 page
-    const pageCanvasHeight = Math.floor(
-      (canvas.width * contentHeight) / contentWidth
+    // Fit the complete content inside one A4 page
+    const scale = Math.min(
+      contentWidth / canvas.width,
+      contentHeight / canvas.height
     );
 
-    let position = 0;
-    let pageNumber = 0;
+    const imageWidth = canvas.width * scale;
+    const imageHeight = canvas.height * scale;
 
-    // Split long content across A4 pages
-    while (position < canvas.height) {
-      const sliceHeight = Math.min(
-        pageCanvasHeight,
-        canvas.height - position
-      );
+    // Center horizontally and vertically
+    const x = (pageWidth - imageWidth) / 2;
+    const y = (pageHeight - imageHeight) / 2;
 
-      const pageCanvas = document.createElement("canvas");
+    const pageImage = canvas.toDataURL("image/jpeg", 0.95);
 
-      pageCanvas.width = canvas.width;
-      pageCanvas.height = sliceHeight;
+    pdf.addImage(
+      pageImage,
+      "JPEG",
+      x,
+      y,
+      imageWidth,
+      imageHeight,
+      undefined,
+      "FAST"
+    );
 
-      const ctx = pageCanvas.getContext("2d");
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-
-      ctx.drawImage(
-        canvas,
-        0,
-        position,
-        canvas.width,
-        sliceHeight,
-        0,
-        0,
-        canvas.width,
-        sliceHeight
-      );
-
-      const pageImage = pageCanvas.toDataURL("image/jpeg", 0.85);
-
-      if (pageNumber > 0) {
-        pdf.addPage("a4", "portrait");
-      }
-
-      const imageHeight =
-        (sliceHeight * contentWidth) / canvas.width;
-
-      pdf.addImage(
-        pageImage,
-        "JPEG",
-        margin,
-        margin,
-        contentWidth,
-        imageHeight,
-        undefined,
-        "FAST"
-      );
-
-      position += sliceHeight;
-      pageNumber++;
-    }
-
+    // Return one-page PDF
     return pdf.output("blob");
 
   } finally {
