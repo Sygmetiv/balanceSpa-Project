@@ -459,36 +459,36 @@ const Facility = () => {
                 </div>
               )}
 
-              {/* YouTube Videos Saved from Admin Panel */}
-              {youtubeFacilities.length > 0 &&
-                youtubeFacilities.map((item) => (
-                  <div
-                    key={`youtube-${item.id}`}
-                    className="w-full flex flex-col items-center mb-8"
-                  >
-                    <div className="w-full max-w-4xl bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
-                      <div className="p-4 border-b border-zinc-800">
-                        <h3 className="text-lg font-semibold text-white">
-                          {lang === "ar"
-                            ? item.name_ar || item.name
-                            : item.name}
-                        </h3>
-                      </div>
+             {/* YouTube Videos Saved from Admin Panel */}
+{youtubeFacilities.length > 0 && (
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full mb-8">
+    {youtubeFacilities.map((item) => (
+      <div
+        key={`youtube-${item.id}`}
+        className="w-full bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl"
+      >
+        <div className="p-4 border-b border-zinc-800">
+          <h3 className="text-lg font-semibold text-white">
+            {lang === "ar"
+              ? item.name_ar || item.name
+              : item.name}
+          </h3>
+        </div>
 
-                      <div className="w-full aspect-video bg-black">
-                        <iframe
-                          src={getYouTubeEmbedUrl(item.tour_url)}
-                          title={item.name || "Balance Spa Facility Tour"}
-                          className="w-full h-full border-0"
-                          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                          referrerPolicy="strict-origin-when-cross-origin"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
+        <div className="w-full aspect-video bg-black">
+          <iframe
+            src={getYouTubeEmbedUrl(item.tour_url)}
+            title={item.name || "Balance Spa Facility Tour"}
+            className="w-full h-full border-0"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </div>
+      </div>
+    ))}
+  </div>
+)}
               {/* Default YouTube Video - Used if Admin Panel has no YouTube URL */}
               {showDefaultTour && (
                 <div className="w-full flex flex-col items-center">

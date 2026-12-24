@@ -156,7 +156,27 @@ const visibleTreatments = showTreatmentList
             <button
               key={k}
               type="button"
-              onClick={() => setStep(i)}
+             onClick={() => {
+  if (k === 'treatments' && selectedCategoryIds.length === 0) {
+    alert(
+      language === 'ar'
+        ? 'يرجى اختيار فئة أولاً'
+        : 'Please select a category first'
+    );
+    return;
+  }
+
+  if (k === 'treatments' && !showTreatmentList) {
+    alert(
+      language === 'ar'
+        ? 'يرجى الضغط على عرض العلاجات أولاً'
+        : 'Please click Show Treatments first'
+    );
+    return;
+  }
+
+  setStep(i);
+}}
               className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${i === step ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'}`}
             >
               {i + 1}. {stepLabels[k]}
@@ -356,7 +376,15 @@ const imageSrc = categoryImage
                     const isSel = ex.selected.map(String).includes(id);
                     const info = itemInfo(stepKey, it);
                     return (
-                      <div key={id} className={`rounded-xl border overflow-hidden bg-zinc-800 transition ${isSel ? 'border-emerald-500 ring-1 ring-emerald-500/40' : 'border-zinc-700 hover:border-zinc-500'}`}>
+                     <div
+  key={id}
+  onClick={() => ex.toggle(id)}
+  className={`rounded-xl border overflow-hidden bg-zinc-800 transition cursor-pointer ${
+    isSel
+      ? 'border-emerald-500 ring-1 ring-emerald-500/40'
+      : 'border-zinc-700 hover:border-zinc-500'
+  }`}
+>
                         {info.img ? (
                           <img src={getMediaUrl(info.img)} alt={info.name} className="w-full h-40 object-cover" onError={e => { e.target.style.display = 'none'; }} />
                         ) : (
@@ -369,12 +397,21 @@ const imageSrc = categoryImage
                             <div className="text-xs text-gray-300 mb-3">{info.price} {ar ? 'ريال' : 'QR'}</div>
                           )}
                           <button
-                            type="button"
-                            onClick={() => ex.toggle(id)}
-                            className={`w-full py-2 rounded-lg text-sm font-semibold transition ${isSel ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700' : 'bg-white hover:bg-gray-100 text-black'}`}
-                          >
-                            {isSel ? (ar ? 'إزالة' : 'Remove') : (ar ? 'إضافة إلى الحجز' : 'Add to Booking')}
-                          </button>
+  type="button"
+  onClick={(e) => {
+    e.stopPropagation();
+    ex.toggle(id);
+  }}
+  className={`w-full py-2 rounded-lg text-sm font-semibold transition ${
+    isSel
+      ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700'
+      : 'bg-white hover:bg-gray-100 text-black'
+  }`}
+>
+  {isSel
+    ? (ar ? 'إزالة' : 'Remove')
+    : (ar ? 'إضافة إلى الحجز' : 'Add to Booking')}
+</button>
                         </div>
                       </div>
                     );
@@ -2053,11 +2090,13 @@ const handleClearSignature = () => {
                 </div>
 
                 
+
 <div className="text-sm border border-zinc-700 p-3 rounded bg-zinc-800 mb-4">
   {selectedLanguage === 'ar' ?
-    'أقرّ أنا الموقّع أدناه بأنني قرأتُ وفهمتُ المحتويات والشروط الواردة أعلاه، وأقرّ بأن المعلومات التي قدّمتها صحيحة ودقيقة، وأدرك أهمية إبلاغ الموظفين بأي حالات طبية أو مخاوف صحية. يحتفظ المنتجع الصحي بالحق في رفض تقديم العلاج. وأوافق على أن المنتجع الصحي، وكذلك موظفيه وإدارته، غير مسؤولين عن تفاقم أي حالات صحية قائمة نتيجة للعلاج الذي أتلقاه. وأقرّ بأنني أخضع لهذا العلاج بمحض إرادتي.' :
-    'The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment.'}
+    'أقرّ أنا الموقع أدناه بأنني اطلعت على الشروط وفهمتها، وأؤكد صحة المعلومات المقدمة، وأتعهد بإبلاغ الموظفين عن أي حالة صحية قد تؤثر على الخدمة. كما أوافق طواعية على تلقي الخدمة لدى شركة بالانس سبا ذ.م.م، مع علمي باحتمالية حدوث بعض الآثار البسيطة مثل الاحمرار أو التهيج أو الحساسية. وأتفهم أهمية مراعاة حالتي الصحية، وأتحمل مسؤولية الإفصاح عنها، مع احتفاظ بالانس سبا بحقه في تعديل الخدمة أو رفضها عند الضرورة.' :
+    'I, the undersigned, confirm that I have read and understood the terms and conditions and that the information provided is true and accurate. I undertake to inform the staff of any health condition that may affect the service. I voluntarily agree to receive services from Balance Spa LLC, acknowledging that minor side effects such as redness, irritation, or sensitivity may occur. I understand the importance of considering my health condition and accept responsibility for disclosing it. Balance Spa reserves the right to modify or refuse the service when necessary.'}
 </div>
+
 
 
 

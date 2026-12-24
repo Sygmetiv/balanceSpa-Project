@@ -731,18 +731,20 @@ ${renderBodySVG("back", selectedBack)}
           }
         </div>
 
-        <div class="terms" style="
-          color:#444;
-          font-size:12px;
-          text-align:${isAr ? "right" : "left"};
-          line-height:1.6;
-        ">
-          ${
-            isAr
-              ? "أؤكد أن المعلومات المقدمة صحيحة وكاملة، وأوافق على تلقي العلاج وفقًا للشروط والسياسات المذكورة أعلاه."
-              : "The undersigned has read and understood the above contents and terms. The undersigned represent that the information provided is true and accurate and understands the importance of alerting the staff to any medical conditions or concern. The spa reserves the right to refuse treatment. I agree that either the spa, not its employee or management shall be liable or responsible for aggravation of any existing conditions as a result of my treatment. I am voluntarily undertaking this treatment."
-          }
-        </div>
+        
+<div class="terms" style="
+  color:#444;
+  font-size:12px;
+  text-align:${isAr ? "right" : "left"};
+  line-height:1.6;
+">
+  ${
+    isAr
+      ? "أقرّ أنا الموقع أدناه بأنني اطلعت على الشروط وفهمتها، وأؤكد صحة المعلومات المقدمة، وأتعهد بإبلاغ الموظفين عن أي حالة صحية قد تؤثر على الخدمة. كما أوافق طواعياً على تلقي الخدمة لدى شركة بالانس سبا ذ.م.م، مع علمي احتمالية حدوث بعض الآثار البسيطة مثل الاحمرار أو التهيج أو الحساسية. وأتفهم أهمية مراعاة حالتي الصحية، وأتحمل مسؤولية الإفصاح عنها، مع احتفاظ بالانس سبا بحقه في تعديل الخدمة أو رفضها عند الضرورة."
+      : "I, the undersigned, confirm that I have read and understood the terms and conditions and that the information provided is true and accurate. I undertake to inform the staff of any health condition that may affect the service. I voluntarily agree to receive services from Balance Spa LLC, acknowledging that minor side effects such as redness, irritation, or sensitivity may occur. I understand the importance of considering my health condition and accept responsibility for disclosing it. Balance Spa reserves the right to modify or refuse the service when necessary."
+  }
+</div>
+
 
       </div>
 
