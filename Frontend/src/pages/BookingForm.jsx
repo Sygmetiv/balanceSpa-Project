@@ -259,7 +259,7 @@ const imageSrc = categoryImage
     ) : (
   <>
     {/* Category Selection Buttons */}
-    <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-1 pb-4">
+   <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-1 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {categories.map((category) => {
         const categoryId = String(category.id);
         const isSelected = selectedCategoryIds.includes(categoryId);
