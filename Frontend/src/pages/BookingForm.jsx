@@ -14,6 +14,7 @@ import { BASE_URL } from '../config';
 // ─── Treatment Browser Modal ──────────────────────────────────────────────────
 function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreatments, selectedTreatments, onSelectTreatment, onRemoveTreatment, selectedDurations, onDurationSelect, extras = {}, onConfirm }) {
  const [activeCategory, setActiveCategory] = useState(null);
+ const [activeCategoryId, setActiveCategoryId] = useState(null);
 const [expandedTreatment, setExpandedTreatment] = useState(null);
 const [step, setStep] = useState(0);
 
@@ -262,14 +263,18 @@ const imageSrc = categoryImage
    <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-1 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
   {categories.map((category) => {
     const categoryId = String(category.id);
-    const isSelected =
-  String(selectedCategoryIds[selectedCategoryIds.length - 1]) === categoryId;
-
+  const isSelected =
+  activeCategoryId == null
+    ? selectedCategoryIds.map(String).includes(categoryId)
+    : String(activeCategoryId) === categoryId;
     return (
       <button
         key={categoryId}
         type="button"
-        onClick={() => handleCategorySelect(categoryId)}
+       onClick={() => {
+  setActiveCategoryId(categoryId);
+ 
+}}
         className={`shrink-0 rounded-full px-5 py-3 text-sm font-medium border-2 ${
           isSelected
             ? "bg-black text-white border-white"
@@ -283,23 +288,29 @@ const imageSrc = categoryImage
     );
   })}
 </div>
-{categories
-  .filter(category =>
-    String(category.id) === String(selectedCategoryIds[selectedCategoryIds.length - 1])
-  )
-  .map(category => {
-    const categoryId = String(category.id);
+{(activeCategoryId
+  ? [activeCategoryId]
+  : selectedCategoryIds
+).map(categoryId => {
+  const category = categories.find(
+    c => String(c.id) === String(categoryId)
+  );
 
-    const categoryTreatments = allTreatments.filter(
-      t => String(t.category_id) === categoryId
-    );
-        return (
-          <div key={categoryId}>
-            <h2 className="text-xl font-bold text-white mb-4 border-b border-zinc-700 pb-2">
-              {language === 'ar'
-                ? category?.name_ar || category?.name_en
-                : category?.name_en}
-            </h2>
+  if (!category) return null;
+
+  const categoryIdStr = String(category.id);
+
+  const categoryTreatments = allTreatments.filter(
+    t => String(t.category_id) === categoryIdStr
+  );
+
+  return (
+    <div key={categoryIdStr}>
+      <h2 className="text-xl font-bold text-white mb-4 border-b border-zinc-700 pb-2">
+        {language === 'ar'
+          ? category.name_ar || category.name_en
+          : category.name_en}
+      </h2>
 
             {categoryTreatments.length === 0 ? (
               <div className="text-center py-6 text-gray-500">
