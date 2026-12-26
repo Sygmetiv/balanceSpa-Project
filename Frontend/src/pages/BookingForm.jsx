@@ -260,28 +260,29 @@ const imageSrc = categoryImage
   <>
     {/* Category Selection Buttons */}
    <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-1 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-      {categories.map((category) => {
-        const categoryId = String(category.id);
-        const isSelected = selectedCategoryIds.includes(categoryId);
+  {categories.map((category) => {
+    const categoryId = String(category.id);
+    const isSelected =
+  String(selectedCategoryIds[selectedCategoryIds.length - 1]) === categoryId;
 
-        return (
-          <button
-            key={categoryId}
-            type="button"
-            onClick={() => handleCategorySelect(categoryId)}
-            className={`shrink-0 rounded-full px-5 py-3 text-sm font-medium transition-all duration-200 ${
-              isSelected
-                ? "bg-black text-white border-2 border-white"
-                : "bg-zinc-800 text-white border-2 border-transparent hover:bg-zinc-700"
-            }`}
-          >
-            {language === "ar"
-              ? category.name_ar || category.name_en
-              : category.name_en}
-          </button>
-        );
-      })}
-    </div>
+    return (
+      <button
+        key={categoryId}
+        type="button"
+        onClick={() => handleCategorySelect(categoryId)}
+        className={`shrink-0 rounded-full px-5 py-3 text-sm font-medium border-2 ${
+          isSelected
+            ? "bg-black text-white border-white"
+            : "bg-zinc-800 text-white border-transparent hover:!bg-zinc-800 hover:!border-transparent"
+        }`}
+      >
+        {language === "ar"
+          ? category.name_ar || category.name_en
+          : category.name_en}
+      </button>
+    );
+  })}
+</div>
 {categories
   .filter(category =>
     String(category.id) === String(selectedCategoryIds[selectedCategoryIds.length - 1])
