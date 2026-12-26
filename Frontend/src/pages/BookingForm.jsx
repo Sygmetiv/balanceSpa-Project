@@ -249,118 +249,219 @@ const imageSrc = categoryImage
     </div>
   </div>
 )}
-        {/* Treatments Grid */}
-       <div className={stepKey === 'treatments' ? 'flex-1 overflow-y-auto p-6' : 'hidden'}>
-          {visibleTreatments.length === 0 ? (
-            <div className="text-center py-16 text-gray-500">
-              {language === 'ar' ? 'لا توجد علاجات متاحة' : 'No treatments available'}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {visibleTreatments.map(treatment => {
-                const tid = String(treatment.id);
-                const isSelected = selectedTreatments.includes(tid);
-                const isExpanded = expandedTreatment === tid;
-                const mediaSrc = getMediaUrl(treatment.media_url || treatment.image_url);
-                const isVideo = treatment.media_type === 'video' || (treatment.media_url && treatment.media_url.match(/\.(mp4|webm|mov)$/i));
-                const prices = Array.isArray(treatment.prices) ? treatment.prices : [];
-                const hasDuration = !!selectedDurations[tid];
+       
+{/* Treatments Grid - Group treatments by selected category */}
+<div className={stepKey === 'treatments' ? 'flex-1 overflow-y-auto p-6' : 'hidden'}>
+  {selectedCategoryIds.length === 0 ? (
+    <div className="text-center py-16 text-gray-500">
+      {language === 'ar' ? 'يرجى اختيار فئة أولاً' : 'Please select a category first'}
+    </div>
+    ) : (
+  <>
+    {/* Category Selection Buttons */}
+    <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-1 pb-4">
+      {categories.map((category) => {
+        const categoryId = String(category.id);
+        const isSelected = selectedCategoryIds.includes(categoryId);
 
-                return (
-                  <div
-  key={treatment.id}
-  onClick={() => handleSelect(treatment)}
-  className={`rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 ${
-    isSelected
-      ? 'border-emerald-500 ring-1 ring-emerald-500/40'
-      : 'border-zinc-700 hover:border-zinc-500'
-  } bg-zinc-800`}
->
-                    {/* Media */}
-                    <div className="relative">
-                      {isVideo ? (
-                        <video src={mediaSrc} className="w-full h-40 object-cover" controls />
-                      ) : mediaSrc && mediaSrc !== '/default-treatment.jpg' ? (
-                        <img src={mediaSrc} alt={treatment.name_en} className="w-full h-40 object-cover" onError={e => { e.target.style.display = 'none'; }} />
-                      ) : (
-                        <div className="w-full h-40 bg-zinc-700 flex items-center justify-center text-zinc-500 text-sm">
-                          {language === 'ar' ? 'سبا بالانس' : 'Balance Spa'}
-                        </div>
-                      )}
-                      {isSelected && (
-                        <div className="absolute top-2 right-2 bg-emerald-600 rounded-full p-1 shadow">
-                          <svg width="14" height="14" fill="none" stroke="white" strokeWidth="3" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
-                      )}
-                    </div>
+        return (
+          <button
+            key={categoryId}
+            type="button"
+            onClick={() => handleCategorySelect(categoryId)}
+            className={`shrink-0 rounded-full px-5 py-3 text-sm font-medium transition-all duration-200 ${
+              isSelected
+                ? "bg-black text-white border-2 border-white"
+                : "bg-zinc-800 text-white border-2 border-transparent hover:bg-zinc-700"
+            }`}
+          >
+            {language === "ar"
+              ? category.name_ar || category.name_en
+              : category.name_en}
+          </button>
+        );
+      })}
+    </div>
+{categories
+  .filter(category =>
+    String(category.id) === String(selectedCategoryIds[selectedCategoryIds.length - 1])
+  )
+  .map(category => {
+    const categoryId = String(category.id);
 
-                    {/* Info */}
-                    <div className="p-4">
-                      <h3 className="font-bold text-white text-base mb-1">
-                        {language === 'ar' ? treatment.name_ar : treatment.name_en}
-                      </h3>
-                      <p className="text-gray-400 text-xs leading-relaxed mb-3 line-clamp-2">
-                        {language === 'ar' ? treatment.description_ar : treatment.description_en}
-                      </p>
+    const categoryTreatments = allTreatments.filter(
+      t => String(t.category_id) === categoryId
+    );
+        return (
+          <div key={categoryId}>
+            <h2 className="text-xl font-bold text-white mb-4 border-b border-zinc-700 pb-2">
+              {language === 'ar'
+                ? category?.name_ar || category?.name_en
+                : category?.name_en}
+            </h2>
 
-                      {/* Price tags */}
-                      {prices.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {prices.map((p, i) => (
-                            <span key={i} className="text-xs bg-zinc-700 text-gray-300 px-2 py-0.5 rounded-full">
-                              {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+            {categoryTreatments.length === 0 ? (
+              <div className="text-center py-6 text-gray-500">
+                {language === 'ar'
+                  ? 'لا توجد علاجات متاحة'
+                  : 'No treatments available'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {categoryTreatments.map(treatment => {
+                  const tid = String(treatment.id);
+                  const isSelected = selectedTreatments.map(String).includes(tid);
+                  const mediaSrc = getMediaUrl(
+                    treatment.media_url || treatment.image_url
+                  );
+                  const isVideo =
+                    treatment.media_type === 'video' ||
+                    (treatment.media_url &&
+                      treatment.media_url.match(/\.(mp4|webm|mov)$/i));
 
-                      {/* Duration selector (if selected & prices exist) */}
-                      {isSelected && prices.length > 0 && (
-                        <div className="mb-3">
-                          <div className="text-xs text-gray-400 mb-1.5">{language === 'ar' ? 'اختر المدة:' : 'Select duration:'}</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {prices.map((p, i) => {
-                              const isActiveDur = selectedDurations[tid]?.duration === p.duration;
-                              return (
-                                <button
-                                  key={i}
-                                  type="button"
-                                  onClick={(e) => {
-  e.stopPropagation();
-  onDurationSelect(tid, p.duration, p.price);
-}}
-                                  className={`text-xs px-3 py-1 rounded-lg font-medium transition ${isActiveDur ? 'bg-emerald-600 text-white' : 'bg-zinc-700 text-gray-300 hover:bg-zinc-600'}`}
-                                >
-                                  {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
-                                </button>
-                              );
-                            })}
+                  const prices = Array.isArray(treatment.prices)
+                    ? treatment.prices
+                    : [];
+
+                  return (
+                    <div
+                      key={treatment.id}
+                      onClick={() => handleSelect(treatment)}
+                      className={`rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 ${
+                        isSelected
+                          ? 'border-emerald-500 ring-1 ring-emerald-500/40'
+                          : 'border-zinc-700 hover:border-zinc-500'
+                      } bg-zinc-800`}
+                    >
+                      <div className="relative">
+                        {isVideo ? (
+                          <video
+                            src={mediaSrc}
+                            className="w-full h-40 object-cover"
+                            controls
+                          />
+                        ) : mediaSrc && mediaSrc !== '/default-treatment.jpg' ? (
+                          <img
+                            src={mediaSrc}
+                            alt={treatment.name_en}
+                            className="w-full h-40 object-cover"
+                            onError={e => {
+                              e.target.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-40 bg-zinc-700 flex items-center justify-center text-zinc-500 text-sm">
+                            {language === 'ar' ? 'سبا بالانس' : 'Balance Spa'}
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                      {/* Select / Deselect Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-  e.stopPropagation();
-  handleSelect(treatment);
-}}
-                        className={`w-full py-2 rounded-lg text-sm font-semibold transition ${isSelected ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700' : 'bg-white hover:bg-gray-100 text-black'}`}
-                      >
-                        {isSelected
-                          ? (language === 'ar' ? 'إزالة العلاج' : 'Remove Treatment')
-                          : (language === 'ar' ? 'إضافة إلى الحجز' : 'Add to Booking')}
-                      </button>
+                        {isSelected && (
+                          <div className="absolute top-2 right-2 bg-emerald-600 rounded-full p-1 shadow">
+                            <svg
+                              width="14"
+                              height="14"
+                              fill="none"
+                              stroke="white"
+                              strokeWidth="3"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 13l4 4L19 7"
+                              />
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-4">
+                        <h3 className="font-bold text-white text-base mb-1">
+                          {language === 'ar'
+                            ? treatment.name_ar
+                            : treatment.name_en}
+                        </h3>
+
+                        <p className="text-gray-400 text-xs leading-relaxed mb-3 line-clamp-2">
+                          {language === 'ar'
+                            ? treatment.description_ar
+                            : treatment.description_en}
+                        </p>
+
+                        {prices.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mb-3">
+                            {prices.map((p, i) => (
+                              <span
+                                key={i}
+                                className="text-xs bg-zinc-700 text-gray-300 px-2 py-0.5 rounded-full"
+                              >
+                                {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {isSelected && prices.length > 0 && (
+                          <div className="mb-3">
+                            <div className="text-xs text-gray-400 mb-1.5">
+                              {language === 'ar' ? 'اختر المدة:' : 'Select duration:'}
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {prices.map((p, i) => {
+                                const isActiveDur =
+                                  selectedDurations[tid]?.duration === p.duration;
+
+                                return (
+                                  <button
+                                    key={i}
+                                    type="button"
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      onDurationSelect(tid, p.duration, p.price);
+                                    }}
+                                    className={`text-xs px-3 py-1 rounded-lg font-medium transition ${
+                                      isActiveDur
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-zinc-700 text-gray-300 hover:bg-zinc-600'
+                                    }`}
+                                  >
+                                    {p.duration} — {p.price} {language === 'ar' ? 'ريال' : 'QAR'}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            handleSelect(treatment);
+                          }}
+                          className={`w-full py-2 rounded-lg text-sm font-semibold transition ${
+                            isSelected
+                              ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700'
+                              : 'bg-white hover:bg-gray-100 text-black'
+                          }`}
+                        >
+                          {isSelected
+                            ? (language === 'ar' ? 'إزالة العلاج' : 'Remove Treatment')
+                            : (language === 'ar' ? 'إضافة إلى الحجز' : 'Add to Booking')}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+     </>
+  )}
+</div>
 
         {/* Food / Products / Facilities picker */}
         {['food', 'products', 'facilities'].includes(stepKey) && (() => {
