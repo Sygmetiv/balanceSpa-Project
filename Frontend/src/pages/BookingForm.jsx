@@ -598,27 +598,25 @@ const imageSrc = categoryImage
     {ar ? 'السابق' : 'Back'}
   </button>
 )}
-           {stepKey === 'treatments' && !showTreatmentList ? null : (
-  step < STEPS.length - 1 ? (
-    <button
-      type="button"
-      onClick={() => setStep(step + 1)}
-      className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition"
-    >
-      {ar ? 'التالي' : 'Next'}
-    </button>
-  ) : (
-    <button
-      type="button"
-      onClick={() => {
-        if (onConfirm) onConfirm();
-        onClose();
-      }}
-      className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition"
-    >
-      {ar ? 'تأكيد' : 'Confirm'}
-    </button>
-  )
+{step < STEPS.length - 1 ? (
+  <button
+    type="button"
+    onClick={() => setStep(step + 1)}
+    className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition"
+  >
+    {ar ? 'التالي' : 'Next'}
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => {
+      if (onConfirm) onConfirm();
+      onClose();
+    }}
+    className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition"
+  >
+    {ar ? 'تأكيد' : 'Confirm'}
+  </button>
 )}
           </div>
         </div>
