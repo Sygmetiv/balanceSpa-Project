@@ -194,3 +194,12 @@ html {
   -o-font-feature-settings: "kern" 1;
   font-feature-settings: "kern" 1;
 }
+/* Hide scrollbar but keep scrolling enabled */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

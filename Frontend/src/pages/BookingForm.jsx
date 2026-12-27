@@ -13,11 +13,13 @@ import { BASE_URL } from '../config';
 
 // ─── Treatment Browser Modal ──────────────────────────────────────────────────
 function TreatmentBrowserModal({ isOpen, onClose, language, categories, allTreatments, selectedTreatments, onSelectTreatment, onRemoveTreatment, selectedDurations, onDurationSelect, extras = {}, onConfirm }) {
- const [activeCategory, setActiveCategory] = useState(null);
- const [activeCategoryId, setActiveCategoryId] = useState(null);
-const [expandedTreatment, setExpandedTreatment] = useState(null);
-const [step, setStep] = useState(0);
-
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [activeCategoryId, setActiveCategoryId] = useState(null);
+  const [expandedTreatment, setExpandedTreatment] = useState(null);
+  const [step, setStep] = useState(0);
+  const [activeProductCategoryId, setActiveProductCategoryId] = useState('all');
+  const [productSearch, setProductSearch] = useState('');
+  const [productView, setProductView] = useState('all');
 // Category selection screen
 const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
 const [showTreatmentList, setShowTreatmentList] = useState(false);
@@ -30,6 +32,10 @@ const handleCategorySelect = (categoryId) => {
       ? prev.filter(item => item !== id)
       : [...prev, id]
   );
+
+  setActiveCategoryId(null);
+  setActiveProductCategoryId(id);
+  setProductView('selected');
 };
 
 // Show treatments after category selection
@@ -196,7 +202,7 @@ const visibleTreatments = showTreatmentList
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {categories.map(category => {
         const categoryId = String(category.id);
-        const isSelected = selectedCategoryIds.includes(categoryId);
+       const isSelected = selectedCategoryIds.map(String).includes(String(category.id));
        const categoryImage = category.media_url || category.image_url;
 
 const imageSrc = categoryImage
@@ -294,10 +300,7 @@ const imageSrc = categoryImage
     );
   })}
 </div>
-{(activeCategoryId
-  ? [activeCategoryId]
-  : selectedCategoryIds
-).map(categoryId => {
+{(activeCategoryId ? [activeCategoryId] : selectedCategoryIds).map(categoryId => {
   const category = categories.find(
     c => String(c.id) === String(categoryId)
   );
@@ -480,67 +483,353 @@ const imageSrc = categoryImage
      </>
   )}
 </div>
+{/* Food / Products / Facilities picker */}
+{['food', 'products', 'facilities'].includes(stepKey) && (() => {
+  const ex = extras[stepKey] || {
+    list: [],
+    selected: [],
+    toggle: () => {},
+  };
 
-        {/* Food / Products / Facilities picker */}
-        {['food', 'products', 'facilities'].includes(stepKey) && (() => {
-          const ex = extras[stepKey] || { list: [], selected: [], toggle: () => {} };
-          return (
-            <div className="flex-1 overflow-y-auto p-6">
-              {ex.list.length === 0 ? (
-                <div className="text-center py-16 text-gray-500">{ar ? 'لا توجد عناصر متاحة' : 'No items available'}</div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {ex.list.map(it => {
-                    const id = String(it.id);
-                    const isSel = ex.selected.map(String).includes(id);
-                    const info = itemInfo(stepKey, it);
-                    return (
-                     <div
-  key={id}
-  onClick={() => ex.toggle(id)}
-  className={`rounded-xl border overflow-hidden bg-zinc-800 transition cursor-pointer ${
-    isSel
-      ? 'border-emerald-500 ring-1 ring-emerald-500/40'
-      : 'border-zinc-700 hover:border-zinc-500'
-  }`}
->
-                        {info.img ? (
-                          <img src={getMediaUrl(info.img)} alt={info.name} className="w-full h-40 object-cover" onError={e => { e.target.style.display = 'none'; }} />
-                        ) : (
-                          <div className="w-full h-40 bg-zinc-700 flex items-center justify-center text-zinc-500 text-sm">{ar ? 'سبا بالانس' : 'Balance Spa'}</div>
-                        )}
-                        <div className="p-4">
-                          <h3 className="font-bold text-white text-base mb-1">{info.name}</h3>
-                          {info.desc && <p className="text-gray-400 text-xs leading-relaxed mb-3 line-clamp-2">{info.desc}</p>}
-                          {info.price != null && Number(info.price) > 0 && (
-                            <div className="text-xs text-gray-300 mb-3">{info.price} {ar ? 'ريال' : 'QR'}</div>
-                          )}
-                          <button
-  type="button"
-  onClick={(e) => {
-    e.stopPropagation();
-    ex.toggle(id);
-  }}
-  className={`w-full py-2 rounded-lg text-sm font-semibold transition ${
-    isSel
-      ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700'
-      : 'bg-white hover:bg-gray-100 text-black'
-  }`}
->
-  {isSel
-    ? (ar ? 'إزالة' : 'Remove')
-    : (ar ? 'إضافة إلى الحجز' : 'Add to Booking')}
-</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+  // PRODUCT SECTION
+  if (stepKey === 'products') {
+    const selectedIds = ex.selected.map(String);
+
+    const selectedProducts = ex.list.filter(product =>
+      selectedIds.includes(String(product.id))
+    );
+
+    const productCategories = categories.filter(category =>
+      ex.list.some(product =>
+        String(product.category_id) === String(category.id)
+      )
+    );
+console.log(
+  'Product category mapping:',
+  ex.list.map(product => ({
+    name: product.name_en,
+    productCategoryId: product.category_id
+  }))
+);
+
+console.log(
+  'Category mapping:',
+  categories.map(category => ({
+    name: category.name_en,
+    categoryId: category.id
+  }))
+);
+    const search = productSearch.toLowerCase().trim();
+
+    const matchesSearch = product =>
+      (product.name_en || '').toLowerCase().includes(search) ||
+      (product.name_ar || '').toLowerCase().includes(search) ||
+      (product.description_en || '').toLowerCase().includes(search) ||
+      (product.description_ar || '').toLowerCase().includes(search);
+const filteredProducts = ex.list.filter(product => {
+  const productCategoryId = String(product.category_id);
+
+  const matchesCategory =
+    activeProductCategoryId === 'all' ||
+    (
+      activeProductCategoryId === 'selected'
+        ? selectedCategoryIds.map(String).includes(productCategoryId)
+        : productCategoryId === String(activeProductCategoryId)
+    );
+
+  return matchesCategory && matchesSearch(product);
+});
+
+const visibleProducts = filteredProducts;
+
+    const renderProductCard = product => {
+      const id = String(product.id);
+      const isSelected = selectedIds.includes(id);
+      const info = itemInfo('products', product);
+
+      return (
+        <div
+          key={id}
+          onClick={() => ex.toggle(id)}
+          className={`rounded-xl border overflow-hidden bg-zinc-800 cursor-pointer transition ${
+            isSelected
+              ? 'border-emerald-500 ring-1 ring-emerald-500/40'
+              : 'border-zinc-700 hover:border-zinc-500'
+          }`}
+        >
+          {info.img ? (
+            <img
+              src={getMediaUrl(info.img)}
+              alt={info.name}
+              className="w-full h-52 object-cover"
+              onError={e => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="w-full h-52 bg-zinc-700 flex items-center justify-center text-zinc-500">
+              Balance Spa
             </div>
-          );
-        })()}
+          )}
 
+          <div className="p-4">
+            <h3 className="font-bold text-white text-base mb-2">
+              {info.name}
+            </h3>
+
+            {info.desc && (
+              <p className="text-gray-400 text-sm leading-relaxed mb-3 line-clamp-2">
+                {info.desc}
+              </p>
+            )}
+
+            {info.price != null && Number(info.price) > 0 && (
+              <div className="text-sm text-gray-300 mb-3">
+                {info.price} {ar ? 'ريال' : 'QR'}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                ex.toggle(id);
+              }}
+              className={`w-full py-2.5 rounded-lg text-sm font-semibold transition ${
+                isSelected
+                  ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700'
+                  : 'bg-white hover:bg-gray-100 text-black'
+              }`}
+            >
+              {isSelected
+                ? (ar ? 'إزالة' : 'Remove')
+                : (ar ? 'إضافة إلى الحجز' : 'Add to Booking')}
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    return (
+     <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-6 pb-2 space-y-6">
+
+        {/* PRODUCT TABS */}
+       <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide whitespace-nowrap border-b border-zinc-700 pb-4">
+
+          {/* YOUR SELECTION TAB */}
+          <button
+            type="button"
+           onClick={() => {
+  setProductView('your-selection');
+}}
+            className={`px-5 py-3 rounded-full text-sm font-semibold transition ${
+             productView === 'your-selection'
+                ? 'bg-white text-black'
+                : 'bg-zinc-800 text-white border border-zinc-700 hover:bg-zinc-700'
+            }`}
+          >
+            {ar ? 'اختياراتك' : 'Your Selection'} ({selectedProducts.length})
+          </button>
+
+          {/* ALL PRODUCTS TAB */}
+          <button
+            type="button"
+            onClick={() => {
+              setProductView('all');
+              setActiveProductCategoryId('all');
+            }}
+            className={`px-5 py-3 rounded-full text-sm font-semibold transition ${
+              productView === 'all'
+                ? 'bg-white text-black'
+                : 'bg-zinc-800 text-white border border-zinc-700 hover:bg-zinc-700'
+            }`}
+          >
+            {ar ? 'جميع المنتجات' : 'All Products'}
+          </button>
+
+          {/* CATEGORY TABS */}
+          {productCategories.map(category => (
+            <button
+              key={category.id}
+              type="button"
+            onClick={() => {
+  setProductView('category');
+  setActiveProductCategoryId(String(category.id));
+}}
+              className={`px-5 py-3 rounded-full text-sm font-semibold whitespace-nowrap transition ${
+               (
+  activeProductCategoryId === 'selected'
+    ? selectedCategoryIds.map(String).includes(String(category.id))
+    : String(activeProductCategoryId) === String(category.id)
+)
+                  ? 'bg-white text-black'
+                  : 'bg-zinc-800 text-white border border-zinc-700 hover:bg-zinc-700'
+              }`}
+            >
+              {ar
+                ? (category.name_ar || category.name_en)
+                : (category.name_en || category.name)}
+            </button>
+          ))}
+        </div>
+
+        {/* PRODUCT COUNT AND SEARCH */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+         <div className="text-white font-semibold">
+  {productView === 'your-selection'
+    ? (ar ? 'اختياراتك' : 'Your Selection')
+    : productView === 'category'
+      ? (ar ? 'منتجات الفئة' : 'Category Products')
+      : activeProductCategoryId === 'selected'
+        ? (ar ? 'المنتجات حسب الفئات المختارة' : 'Products by Selected Categories')
+        : (ar ? 'جميع المنتجات' : 'All Products')}
+
+  <span className="text-gray-400 ml-2">
+    ({visibleProducts.length})
+  </span>
+</div>
+
+          <input
+            type="text"
+            value={productSearch}
+            onChange={e => setProductSearch(e.target.value)}
+            placeholder={ar ? 'ابحث عن المنتجات...' : 'Search products...'}
+            className="w-full sm:w-80 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        {/* PRODUCT CARDS */}
+       {productView === 'your-selection' ? (
+  selectedProducts.length === 0 ? (
+    <div className="text-center py-16 text-gray-500">
+      No products selected yet
+    </div>
+  ) : (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {selectedProducts.map(renderProductCard)}
+    </div>
+  )
+) : productView === 'all' || activeProductCategoryId === 'selected' ? (
+          productCategories.map(category => {
+            const categoryProducts = filteredProducts.filter(
+              product =>
+                String(product.category_id) === String(category.id)
+            );
+
+            if (categoryProducts.length === 0) return null;
+
+            return (
+              <section key={category.id} className="space-y-4">
+                <h2 className="text-xl font-bold text-white border-b border-zinc-700 pb-3">
+                  {ar
+                    ? (category.name_ar || category.name_en)
+                    : (category.name_en || category.name)}
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {categoryProducts.map(renderProductCard)}
+                </div>
+              </section>
+            );
+          })
+        ) : visibleProducts.length === 0 ? (
+          <div className="text-center py-16 text-gray-500">
+            {ar
+              ? 'لا توجد منتجات'
+              : 'No products found'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {visibleProducts.map(renderProductCard)}
+          </div>
+        )}
+
+      </div>
+    );
+  }
+
+  // FOOD AND FACILITIES - KEEP EXISTING DESIGN
+  return (
+    <div className="flex-1 overflow-y-auto p-6">
+      {ex.list.length === 0 ? (
+        <div className="text-center py-16 text-gray-500">
+          {ar ? 'لا توجد عناصر متاحة' : 'No items available'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {ex.list.map(it => {
+            const id = String(it.id);
+            const isSel = ex.selected.map(String).includes(id);
+            const info = itemInfo(stepKey, it);
+
+            return (
+              <div
+                key={id}
+                onClick={() => ex.toggle(id)}
+                className={`rounded-xl border overflow-hidden bg-zinc-800 transition cursor-pointer ${
+                  isSel
+                    ? 'border-emerald-500 ring-1 ring-emerald-500/40'
+                    : 'border-zinc-700 hover:border-zinc-500'
+                }`}
+              >
+                {info.img ? (
+                  <img
+                    src={getMediaUrl(info.img)}
+                    alt={info.name}
+                    className="w-full h-40 object-cover"
+                    onError={e => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-40 bg-zinc-700 flex items-center justify-center text-zinc-500 text-sm">
+                    Balance Spa
+                  </div>
+                )}
+
+                <div className="p-4">
+                  <h3 className="font-bold text-white text-base mb-1">
+                    {info.name}
+                  </h3>
+
+                  {info.desc && (
+                    <p className="text-gray-400 text-xs leading-relaxed mb-3 line-clamp-2">
+                      {info.desc}
+                    </p>
+                  )}
+
+                  {info.price != null && Number(info.price) > 0 && (
+                    <div className="text-xs text-gray-300 mb-3">
+                      {info.price} {ar ? 'ريال' : 'QR'}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      ex.toggle(id);
+                    }}
+                    className={`w-full py-2 rounded-lg text-sm font-semibold transition ${
+                      isSel
+                        ? 'bg-red-900/50 hover:bg-red-900/80 text-red-300 border border-red-700'
+                        : 'bg-white hover:bg-gray-100 text-black'
+                    }`}
+                  >
+                    {isSel
+                      ? (ar ? 'إزالة' : 'Remove')
+                      : (ar ? 'إضافة إلى الحجز' : 'Add to Booking')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+})()}
         {/* Review & Confirm */}
         {stepKey === 'review' && (
           <div className="flex-1 overflow-y-auto p-6 space-y-5">
@@ -616,15 +905,35 @@ const imageSrc = categoryImage
   }
 
   if (stepKey === 'treatments') {
-    if (selectedCategoryIds.length === 0 || selectedTreatments.length === 0) {
-      alert(language === 'ar'
-        ? 'يرجى اختيار فئة وعلاج واحد على الأقل'
-        : 'Please select a category and at least one treatment');
+  for (const categoryId of selectedCategoryIds) {
+    const category = categories.find(
+      c => String(c.id) === String(categoryId)
+    );
+
+    const hasTreatment = allTreatments.some(t =>
+      String(t.category_id) === String(categoryId) &&
+      selectedTreatments.map(String).includes(String(t.id))
+    );
+
+    if (!hasTreatment) {
+      alert(
+        language === 'ar'
+          ? `لم يتم اختيار علاج لفئة: ${category?.name_ar || category?.name_en}. يرجى اختيار علاج من كل فئة محددة.`
+          : `No treatment selected for: ${category?.name_en}. Please select a treatment from each selected category.`
+      );
+      setActiveCategoryId(String(categoryId));
       return;
     }
   }
+}
 
-  setStep(step + 1);
+if (stepKey === 'treatments') {
+  setActiveCategoryId(null);
+  setActiveProductCategoryId('selected');
+  setProductView('selected');
+  setProductSearch('');
+}
+setStep(step + 1);
 }}
     className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition"
   >
