@@ -157,28 +157,34 @@ const visibleTreatments = showTreatmentList
             <button
               key={k}
               type="button"
-             onClick={() => {
-  if (k === 'treatments' && selectedCategoryIds.length === 0) {
-    alert(
-      language === 'ar'
+            onClick={() => {
+  if (k === 'treatments') {
+    if (selectedCategoryIds.length === 0) {
+      alert(language === 'ar'
         ? 'يرجى اختيار فئة أولاً'
-        : 'Please select a category first'
-    );
-    return;
+        : 'Please select a category first');
+      return;
+    }
+
+    if (!showTreatmentList) {
+      alert(language === 'ar'
+        ? 'يرجى الضغط على عرض العلاجات أولاً'
+        : 'Please click Show Treatments first');
+      return;
+    }
   }
 
-  if (k === 'treatments' && !showTreatmentList) {
-    alert(
-      language === 'ar'
-        ? 'يرجى الضغط على عرض العلاجات أولاً'
-        : 'Please click Show Treatments first'
-    );
-    return;
+  if (['products', 'facilities', 'food'].includes(k)) {
+    if (selectedCategoryIds.length === 0 || selectedTreatments.length === 0) {
+      alert(language === 'ar'
+        ? 'يرجى اختيار الفئة والعلاج أولاً'
+        : 'Please select a category and treatment first');
+      return;
+    }
   }
 
   setStep(i);
-}}
-              className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${i === step ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'}`}
+}}            className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${i === step ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'}`}
             >
               {i + 1}. {stepLabels[k]}
             </button>
@@ -598,25 +604,50 @@ const imageSrc = categoryImage
     {ar ? 'السابق' : 'Back'}
   </button>
 )}
-{step < STEPS.length - 1 ? (
+{stepKey !== 'category' && step < STEPS.length - 1 ? (
   <button
     type="button"
-    onClick={() => setStep(step + 1)}
+   onClick={() => {
+  if (stepKey === 'category') {
+    alert(language === 'ar'
+      ? 'يرجى اختيار الفئة والضغط على عرض العلاجات'
+      : 'Please select a category and click Show Treatments first');
+    return;
+  }
+
+  if (stepKey === 'treatments') {
+    if (selectedCategoryIds.length === 0 || selectedTreatments.length === 0) {
+      alert(language === 'ar'
+        ? 'يرجى اختيار فئة وعلاج واحد على الأقل'
+        : 'Please select a category and at least one treatment');
+      return;
+    }
+  }
+
+  setStep(step + 1);
+}}
     className="bg-white text-black px-6 py-2 rounded-full font-semibold text-sm hover:bg-gray-100 transition"
   >
     {ar ? 'التالي' : 'Next'}
   </button>
 ) : (
   <button
-    type="button"
-    onClick={() => {
-      if (onConfirm) onConfirm();
-      onClose();
-    }}
-    className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition"
-  >
-    {ar ? 'تأكيد' : 'Confirm'}
-  </button>
+  type="button"
+  onClick={() => {
+    if (selectedCategoryIds.length === 0 || selectedTreatments.length === 0) {
+      alert(language === 'ar'
+        ? 'يرجى اختيار الفئة والعلاج أولاً'
+        : 'Please select a category and at least one treatment');
+      return;
+    }
+
+    if (onConfirm) onConfirm();
+    onClose();
+  }}
+  className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold text-sm hover:bg-emerald-500 transition"
+>
+  {ar ? 'تأكيد' : 'Confirm'}
+</button>
 )}
           </div>
         </div>
