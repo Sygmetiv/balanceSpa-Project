@@ -46,6 +46,7 @@ const getYouTubeVideoId = (url) => {
     return null;
   }
 };
+
 const getYouTubeEmbedUrl = (url) => {
   const videoId = getYouTubeVideoId(url);
 
@@ -55,7 +56,7 @@ const getYouTubeEmbedUrl = (url) => {
     playsinline: "1",
     rel: "0",
     controls: "1",
-    fs: "1",
+    fs: "0",
     enablejsapi: "1",
     origin: window.location.origin,
     widget_referrer: window.location.origin,
@@ -63,6 +64,7 @@ const getYouTubeEmbedUrl = (url) => {
 
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 };
+
 // --------------------------------------------------
 // YOUTUBE IFRAME API
 // --------------------------------------------------
@@ -115,10 +117,10 @@ const loadYouTubeIframeApi = () => {
 // --------------------------------------------------
 
 const YouTubeTour = ({ url, title }) => {
-  const shellRef = useRef(null);
   const hostRef = useRef(null);
   const playerRef = useRef(null);
   const dragRef = useRef(null);
+  const containerRef = useRef(null);
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -129,6 +131,59 @@ const YouTubeTour = ({ url, title }) => {
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 1 &&
       /Macintosh/i.test(navigator.userAgent));
+
+  // --------------------------------------------------
+  // CUSTOM FULLSCREEN
+  // --------------------------------------------------
+
+  const toggleFullscreen = async () => {
+    const container = containerRef.current;
+
+    if (!container) return;
+
+    try {
+      if (
+        document.fullscreenElement === container ||
+        document.webkitFullscreenElement === container
+      ) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } else if (container.requestFullscreen) {
+        await container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      }
+    } catch (error) {
+      console.error("Fullscreen error:", error);
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active =
+        document.fullscreenElement === containerRef.current ||
+        document.webkitFullscreenElement === containerRef.current;
+
+      setIsFullscreen(active);
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener(
+        "fullscreenchange",
+        handleFullscreenChange
+      );
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange
+      );
+    };
+  }, []);
 
   // --------------------------------------------------
   // PLAYER INITIALIZATION
@@ -179,15 +234,23 @@ const YouTubeTour = ({ url, title }) => {
               if (cancelled) return;
 
               try {
-                // Automatically enable YouTube's built-in
-                // orientation sensor for supported devices.
                 event.target.setSphericalProperties({
                   enableOrientationSensor: true,
                 });
-                 // ADD THESE TWO LINES HERE
-    const spherical = event.target.getSphericalProperties();
 
-    console.log("YouTube 360 support:", spherical);
+                const spherical =
+                  event.target.getSphericalProperties();
+
+                console.log("YouTube 360 support:", spherical);
+
+                const actualIframe = event.target.getIframe();
+
+                actualIframe?.setAttribute("allowfullscreen", "true");
+
+                actualIframe?.setAttribute(
+                  "allow",
+                  "accelerometer; gyroscope; magnetometer; encrypted-media; picture-in-picture; fullscreen"
+                );
               } catch (error) {
                 console.error("360 initialization error:", error);
               }
@@ -271,51 +334,14 @@ const YouTubeTour = ({ url, title }) => {
     });
   };
 
-  const finishPointer = () => {
-    dragRef.current = null;
-  };
-
-  // --------------------------------------------------
-  // FULLSCREEN
-  // --------------------------------------------------
-
-  const toggleFullscreen = async () => {
-    const shell = shellRef.current;
-
-    if (!shell) return;
-
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (shell.requestFullscreen) {
-        await shell.requestFullscreen();
-      } else if (shell.webkitRequestFullscreen) {
-        shell.webkitRequestFullscreen();
-      }
-    } catch (error) {
-      console.error("Fullscreen error:", error);
+  const finishPointer = (event) => {
+    if (
+      dragRef.current &&
+      event.pointerId === dragRef.current.pointerId
+    ) {
+      dragRef.current = null;
     }
   };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(
-        document.fullscreenElement === shellRef.current
-      );
-    };
-
-    document.addEventListener(
-      "fullscreenchange",
-      handleFullscreenChange
-    );
-
-    return () => {
-      document.removeEventListener(
-        "fullscreenchange",
-        handleFullscreenChange
-      );
-    };
-  }, []);
 
   if (!embedUrl) return null;
 
@@ -326,31 +352,42 @@ const YouTubeTour = ({ url, title }) => {
   return (
     <>
       <style>{`
-        .balance-youtube-tour:fullscreen {
-          width: 100vw !important;
-          height: 100vh !important;
-          max-width: none !important;
-          aspect-ratio: auto !important;
-          border-radius: 0 !important;
-          background: #000 !important;
-        }
-
-        .balance-youtube-tour:fullscreen .balance-youtube-host,
-        .balance-youtube-tour:fullscreen .balance-youtube-host iframe {
-          width: 100% !important;
-          height: 100% !important;
-        }
-
         .balance-youtube-drag-layer {
           touch-action: none;
           -webkit-user-select: none;
           user-select: none;
           -webkit-tap-highlight-color: transparent;
         }
+
+        .balance-youtube-tour:fullscreen {
+          width: 100vw;
+          height: 100vh;
+          min-height: 100vh;
+          background: #000;
+        }
+
+        .balance-youtube-tour:-webkit-full-screen {
+          width: 100vw;
+          height: 100vh;
+          min-height: 100vh;
+          background: #000;
+        }
+
+        .balance-youtube-tour:fullscreen .balance-youtube-host,
+        .balance-youtube-tour:-webkit-full-screen .balance-youtube-host {
+          width: 100%;
+          height: 100%;
+        }
+
+        .balance-youtube-tour:fullscreen iframe,
+        .balance-youtube-tour:-webkit-full-screen iframe {
+          width: 100%;
+          height: 100%;
+        }
       `}</style>
 
       <div
-        ref={shellRef}
+        ref={containerRef}
         className="balance-youtube-tour relative isolate w-full h-full min-h-0 overflow-hidden bg-black"
       >
         {/* YOUTUBE PLAYER */}
@@ -359,30 +396,86 @@ const YouTubeTour = ({ url, title }) => {
           className="balance-youtube-host absolute inset-0 w-full h-full z-0"
         />
 
-        {/* DESKTOP MOUSE ROTATION */}
+        {/* DESKTOP 360 DEGREE DRAG ZONES */}
         {!isMobile && (
-          <div
-            className="balance-youtube-drag-layer absolute inset-x-0 top-0 bottom-[70px] z-10 cursor-grab active:cursor-grabbing"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={finishPointer}
-            onPointerCancel={finishPointer}
-            aria-label="Drag to rotate the 360 degree video"
-            title="Drag to look around"
-          />
+          <div className="absolute inset-0 z-10 pointer-events-none">
+            {/* LEFT DRAG AREA */}
+            <div
+              className="balance-youtube-drag-layer absolute left-0 top-0 bottom-[70px] w-[18%] cursor-grab active:cursor-grabbing pointer-events-auto"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={finishPointer}
+              onPointerCancel={finishPointer}
+              onLostPointerCapture={finishPointer}
+              title="Drag to look around"
+            />
+
+            {/* RIGHT DRAG AREA */}
+            <div
+              className="balance-youtube-drag-layer absolute right-0 top-0 bottom-[70px] w-[18%] cursor-grab active:cursor-grabbing pointer-events-auto"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={finishPointer}
+              onPointerCancel={finishPointer}
+              onLostPointerCapture={finishPointer}
+              title="Drag to look around"
+            />
+
+            {/* TOP DRAG AREA */}
+            <div
+              className="balance-youtube-drag-layer absolute left-[18%] right-[18%] top-0 h-[15%] cursor-grab active:cursor-grabbing pointer-events-auto"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={finishPointer}
+              onPointerCancel={finishPointer}
+              onLostPointerCapture={finishPointer}
+              title="Drag to look around"
+            />
+          </div>
         )}
 
-        {/* FULLSCREEN */}
+        {/* CUSTOM FULLSCREEN BUTTON */}
         <button
           type="button"
           onClick={toggleFullscreen}
           disabled={!playerReady}
-          className="absolute right-3 top-3 z-[60] rounded-md bg-black/80 px-3 py-2 text-sm font-semibold text-white shadow-lg disabled:opacity-50"
-          aria-label={
-            isFullscreen ? "Exit fullscreen" : "Open fullscreen"
-          }
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          className="absolute top-3 right-3 z-30 flex items-center justify-center w-10 h-10 rounded-lg bg-black/70 hover:bg-black/90 text-white border border-white/30 shadow-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {isFullscreen ? "Exit Full Screen" : "Full Screen"}
+          {isFullscreen ? (
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M8 3v5H3" />
+              <path d="M16 3v5h5" />
+              <path d="M3 16h5v5" />
+              <path d="M21 16h-5v5" />
+            </svg>
+          ) : (
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M8 3H3v5" />
+              <path d="M16 3h5v5" />
+              <path d="M3 16v5h5" />
+              <path d="M21 16v5h-5" />
+            </svg>
+          )}
         </button>
       </div>
     </>
