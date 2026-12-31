@@ -46,7 +46,6 @@ const getYouTubeVideoId = (url) => {
     return null;
   }
 };
-
 const getYouTubeEmbedUrl = (url) => {
   const videoId = getYouTubeVideoId(url);
 
@@ -59,11 +58,11 @@ const getYouTubeEmbedUrl = (url) => {
     fs: "1",
     enablejsapi: "1",
     origin: window.location.origin,
+    widget_referrer: window.location.origin,
   });
 
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 };
-
 // --------------------------------------------------
 // YOUTUBE IFRAME API
 // --------------------------------------------------
@@ -121,32 +120,13 @@ const YouTubeTour = ({ url, title }) => {
   const playerRef = useRef(null);
   const dragRef = useRef(null);
 
-  // Sensor refs
-  const motionEnabledRef = useRef(false);
-  const orientationStartRef = useRef(null);
-  const orientationHandlerRef = useRef(null);
-  const lastOrientationUpdateRef = useRef(0);
-
   const [playerReady, setPlayerReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [motionEnabled, setMotionEnabled] = useState(false);
-  const [sensorStatus, setSensorStatus] = useState(
-    "Phone movement is not enabled."
-  );
-  const [sphericalStatus, setSphericalStatus] = useState(
-    "Checking YouTube 360 support..."
-  );
 
-  const videoId = getYouTubeVideoId(url);
   const embedUrl = getYouTubeEmbedUrl(url);
 
   const isMobile =
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.maxTouchPoints > 1 &&
-      /Macintosh/i.test(navigator.userAgent));
-
-  const isIOS =
-    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 1 &&
       /Macintosh/i.test(navigator.userAgent));
 
@@ -160,7 +140,6 @@ const YouTubeTour = ({ url, title }) => {
     let cancelled = false;
 
     setPlayerReady(false);
-    setSphericalStatus("Checking YouTube 360 support...");
 
     const initializePlayer = async () => {
       try {
@@ -200,26 +179,17 @@ const YouTubeTour = ({ url, title }) => {
               if (cancelled) return;
 
               try {
+                // Automatically enable YouTube's built-in
+                // orientation sensor for supported devices.
                 event.target.setSphericalProperties({
                   enableOrientationSensor: true,
                 });
+                 // ADD THESE TWO LINES HERE
+    const spherical = event.target.getSphericalProperties();
 
-                const spherical =
-                  event.target.getSphericalProperties();
-
-                console.log("BALANCE 360 SUPPORT:", spherical);
-
-                setSphericalStatus(
-                  spherical &&
-                    Object.keys(spherical).length > 0
-                    ? "YouTube 360 player is ready."
-                    : "360 support could not be confirmed."
-                );
+    console.log("YouTube 360 support:", spherical);
               } catch (error) {
                 console.error("360 initialization error:", error);
-                setSphericalStatus(
-                  "Could not initialize YouTube 360."
-                );
               }
 
               setPlayerReady(true);
@@ -227,13 +197,11 @@ const YouTubeTour = ({ url, title }) => {
 
             onError: (event) => {
               console.error("YouTube player error:", event.data);
-              setSphericalStatus("YouTube player error.");
             },
           },
         });
       } catch (error) {
         console.error("YouTube initialization failed:", error);
-        setSphericalStatus("Could not load YouTube player.");
       }
     };
 
@@ -241,16 +209,6 @@ const YouTubeTour = ({ url, title }) => {
 
     return () => {
       cancelled = true;
-
-      motionEnabledRef.current = false;
-
-      if (orientationHandlerRef.current) {
-        window.removeEventListener(
-          "deviceorientation",
-          orientationHandlerRef.current,
-          true
-        );
-      }
 
       if (playerRef.current?.destroy) {
         playerRef.current.destroy();
@@ -262,176 +220,6 @@ const YouTubeTour = ({ url, title }) => {
       }
     };
   }, [embedUrl, title]);
-
-  // --------------------------------------------------
-  // PHONE ORIENTATION HANDLER
-  // --------------------------------------------------
-
-  const handleDeviceOrientation = (event) => {
-    if (!motionEnabledRef.current) return;
-
-    const player = playerRef.current;
-
-    if (!player) return;
-
-    if (
-      event.alpha === null ||
-      event.beta === null ||
-      event.gamma === null
-    ) {
-      setSensorStatus("No phone orientation data received.");
-      return;
-    }
-
-    const now = Date.now();
-
-    // Limit updates to avoid unnecessary player calls.
-    if (now - lastOrientationUpdateRef.current < 30) {
-      return;
-    }
-
-    lastOrientationUpdateRef.current = now;
-
-    const current = {
-      alpha: event.alpha,
-      beta: event.beta,
-      gamma: event.gamma,
-    };
-
-    // Store the phone's initial position.
-    if (!orientationStartRef.current) {
-      orientationStartRef.current = current;
-
-      setSensorStatus(
-        "Sensor connected. Move your phone to rotate."
-      );
-
-      return;
-    }
-
-    const start = orientationStartRef.current;
-
-    const angleDifference = (value, initial) => {
-      return ((value - initial + 540) % 360) - 180;
-    };
-
-    // Convert phone movement into YouTube spherical coordinates.
-    const yawDifference = angleDifference(
-      current.alpha,
-      start.alpha
-    );
-
-    const pitchDifference = angleDifference(
-      current.beta,
-      start.beta
-    );
-
-    const yaw = ((yawDifference % 360) + 360) % 360;
-
-    const pitch = Math.max(
-      -90,
-      Math.min(90, pitchDifference)
-    );
-
-    try {
-      player.setSphericalProperties({
-        yaw,
-        pitch,
-      });
-
-      setSensorStatus(
-        "Phone sensor connected. Move your phone to rotate."
-      );
-    } catch (error) {
-      console.error("360 orientation update failed:", error);
-      setSensorStatus("Could not update the 360 view.");
-    }
-  };
-
-  // --------------------------------------------------
-  // ENABLE PHONE MOVEMENT
-  // --------------------------------------------------
-
-  const enablePhoneMovement = async () => {
-    try {
-      if (!playerReady || !playerRef.current) {
-        setSensorStatus("Please wait for the video to load.");
-        return;
-      }
-
-      if (!window.DeviceOrientationEvent) {
-        setSensorStatus(
-          "This browser does not support device orientation."
-        );
-        return;
-      }
-
-      // iPhone permission must be requested from a button click.
-      if (
-        isIOS &&
-        typeof DeviceOrientationEvent.requestPermission ===
-          "function"
-      ) {
-        const permission =
-          await DeviceOrientationEvent.requestPermission();
-
-        if (permission !== "granted") {
-          setSensorStatus(
-            "Motion permission was not granted."
-          );
-          return;
-        }
-      }
-
-      // Remove an earlier listener before enabling again.
-      if (orientationHandlerRef.current) {
-        window.removeEventListener(
-          "deviceorientation",
-          orientationHandlerRef.current,
-          true
-        );
-      }
-
-      orientationStartRef.current = null;
-      lastOrientationUpdateRef.current = 0;
-
-      motionEnabledRef.current = true;
-
-      playerRef.current.setSphericalProperties({
-        enableOrientationSensor: true,
-      });
-
-      orientationHandlerRef.current =
-        handleDeviceOrientation;
-
-      window.addEventListener(
-        "deviceorientation",
-        orientationHandlerRef.current,
-        true
-      );
-
-      setMotionEnabled(true);
-
-      setSensorStatus(
-        window.isSecureContext
-          ? "Waiting for phone movement..."
-          : "Waiting for sensor data. HTTP may block access."
-      );
-
-      console.log("BALANCE MOTION ENABLED", {
-        secureContext: window.isSecureContext,
-        deviceOrientationAvailable:
-          typeof DeviceOrientationEvent !== "undefined",
-        userAgent: navigator.userAgent,
-      });
-    } catch (error) {
-      console.error("Phone movement permission error:", error);
-
-      setSensorStatus(
-        "Could not enable phone movement. Check browser permissions."
-      );
-    }
-  };
 
   // --------------------------------------------------
   // DESKTOP MOUSE ROTATION
@@ -563,11 +351,12 @@ const YouTubeTour = ({ url, title }) => {
 
       <div
         ref={shellRef}
-        className="balance-youtube-tour relative w-full h-full min-h-0 overflow-hidden bg-black"
+        className="balance-youtube-tour relative isolate w-full h-full min-h-0 overflow-hidden bg-black"
       >
+        {/* YOUTUBE PLAYER */}
         <div
           ref={hostRef}
-          className="balance-youtube-host absolute inset-0 w-full h-full"
+          className="balance-youtube-host absolute inset-0 w-full h-full z-0"
         />
 
         {/* DESKTOP MOUSE ROTATION */}
@@ -583,60 +372,18 @@ const YouTubeTour = ({ url, title }) => {
           />
         )}
 
-        {/* MOBILE SENSOR BUTTON */}
-        {isMobile && (
-          <div className="absolute bottom-3 left-3 z-30 flex max-w-[75%] flex-col gap-2">
-            <button
-              type="button"
-              onClick={enablePhoneMovement}
-              disabled={!playerReady || motionEnabled}
-              className="rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
-            >
-              {motionEnabled
-                ? "Phone Movement Enabled"
-                : "Enable Phone Movement"}
-            </button>
-
-            <div className="rounded-lg bg-black/85 p-2 text-xs text-white">
-              {sensorStatus}
-
-              <div className="mt-1 text-gray-300">
-                {sphericalStatus}
-              </div>
-
-              {!window.isSecureContext && (
-                <div className="mt-1 text-yellow-300">
-                  HTTP may block phone sensor access.
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* FULLSCREEN */}
         <button
           type="button"
           onClick={toggleFullscreen}
           disabled={!playerReady}
-          className="absolute right-3 top-3 z-30 rounded-md bg-black/80 px-3 py-2 text-sm font-semibold text-white shadow-lg disabled:opacity-50"
+          className="absolute right-3 top-3 z-[60] rounded-md bg-black/80 px-3 py-2 text-sm font-semibold text-white shadow-lg disabled:opacity-50"
           aria-label={
             isFullscreen ? "Exit fullscreen" : "Open fullscreen"
           }
         >
           {isFullscreen ? "Exit Full Screen" : "Full Screen"}
         </button>
-
-        {/* OPEN YOUTUBE */}
-        {isMobile && (
-          <a
-            href={`https://www.youtube.com/watch?v=${videoId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="absolute right-3 bottom-3 z-30 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white shadow-lg"
-          >
-            Open in YouTube
-          </a>
-        )}
       </div>
     </>
   );
